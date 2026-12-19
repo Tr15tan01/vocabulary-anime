@@ -35,8 +35,8 @@ const street = buildStreet(scene);
 const inter = buildInteriors(scene);
 
 // ---------------- cars & traffic ----------------
-const colors = [0xf4f4f2, 0x111214, 0x8a9096, 0x1d3f8a, 0xb01515, 0x2c4a3a, 0xc9c2b0, 0x6b1f2a, 0x203048, 0xd8d8da, 0x3a3d42, 0x0f5c7a];
-const types = ['sedan', 'suv', 'hatch', 'sedan', 'taxi', 'suv', 'sedan', 'hatch'];
+const colors = [0xc9ccd1, 0xf4f4f2, 0xc0141a, 0x1f5fbf, 0x111214, 0x8a9096, 0xf4f4f2, 0xc9ccd1, 0x2a4f9a, 0xa81c22, 0x3a3d42, 0xdedfe2];
+const types = ['sedan', 'hatch', 'sedan', 'taxi', 'hatch', 'suv', 'sedan', 'hatch', 'sedan', 'suv'];
 const traffic = [];
 const lanes = [
   { axis: 'x', dir: 1, c: 1.9, v: 9.5 }, { axis: 'x', dir: 1, c: 5.4, v: 7.5 },

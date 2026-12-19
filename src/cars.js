@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { makeRealCar, TYPES as REAL } from './carsReal.js';
 
 const paintCache = new Map();
 export function paint(hex) {
@@ -82,6 +83,12 @@ function geos(type) {
 }
 
 export function makeCar(type, color, opts = {}) {
+  if (REAL[type]) {
+    const car = makeRealCar(type, color, opts), s = REAL[type];
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(s.W * 1.12, s.L * 1.06), shadowMat()); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.015; car.add(sh);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(s.W * 1.6, 2.6), glowMat()); glow.rotation.x = -Math.PI / 2; glow.position.set(0, 0.02, -s.L / 2 - 1.1); car.add(glow); car.userData.glow = glow;
+    setBrake(car, 0); return car;
+  }
   const s = SPEC[type], G = geos(type);
   const car = new THREE.Group(); car.userData.type = type; car.userData.spec = s;
   const body = new THREE.Group(); car.add(body); car.userData.body = body;
