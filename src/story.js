@@ -440,7 +440,7 @@ shot(17.6, 18.5, 'C4 headphones fall', {
 const PUD = { x: 59 + 7 + 9, z: 11.2 };
 shot(18.5, 19.5, 'C5 puddle jump', {
   warp: lt => lt < 0.25 ? lt : (lt < 0.75 ? 0.25 + (lt - 0.25) * 0.35 : 0.425 + (lt - 0.75)),
-  cam(lt, u, wl) { camSet(V(PUD.x + 0.2 + wl * 0.6, 0.32, PUD.z + 3.8), V(PUD.x - 0.4 + wl * 1.6, 0.85, PUD.z), lerp(46, 40, u), 0.05); },
+  cam(lt, u, wl) { const ax = PUD.x - 2.2 + wl * 5.2; camSet(V(lerp(PUD.x - 0.6, PUD.x + 0.8, ss(u)), 0.32, PUD.z + 3.6), V(ax + 0.25, 0.8, PUD.z + 0.2), lerp(46, 40, u), 0.05); },
   act(t0, lt, u, wl) {
     const t = 18.5 + wl;
     streetWorld(t, V(PUD.x, 0, 0), { avoid: [[PUD.x, PUD.z, 2.5]] });
@@ -561,12 +561,12 @@ shot(39.95, 41.8, 'S3j im late', {
   cam(lt, u) {
     const a = V(PLZ.ax - 1.5, SIDE + 1.62, PLZ.az - 0.6);
     if (lt < 1.1) camSet(V(a.x - 0.9, a.y, a.z - 0.8), a, 24, 0.03);
-    else { const w = ss((lt - 1.1) / 0.75); camSet(V(a.x - 0.9 - w * 2, a.y + w * 0.5, a.z - 0.8), V(a.x - 0.9 + w * 30, a.y - w * 2, a.z + w * 18), 24 + w * 20, 0.03 + w * 0.3); }
+    else { const w = ss((lt - 1.1) / 0.75); camSet(V(a.x - 0.9 - w * 1.5, a.y - w * 0.4, a.z - 0.8 - w * 0.5), vl(a, V(C.HQ.x, 120, C.HQ.z), w), 24 + w * 22, 0.03 + w * 0.25); }
   },
   act(t, lt, u) {
     const run = sm((lt - 1.0) / 0.2);
     plazaActors(t, { altoX: PLZ.ax - 1.5 + Math.max(0, lt - 1.05) * 4, altoZ: PLZ.az - 0.6 - Math.max(0, lt - 1.05) * 1.5, altoYaw: -2.3 + run * 0.6, altoLayers: tt => [...idleLayers(C.alto, tt, 'm_idle_breathe_02').map(l => ({ ...l, weight: 1 - run })), L1('m_run_fast_01', lt * 1.0, Math.max(0.001, run))], altoWide: 0.6, altoBrows: 0.8 });
-    postP({});
+    postP({ mblur: 1.5 });
   },
 });
 
@@ -654,7 +654,7 @@ shot(50.5, 52.65, 'S4e office reveal (chair)', {
   },
 });
 shot(52.65, 53.65, 'S4f freeze', {
-  cam(lt, u) { const a = boneWorld(C.alto, 'Bip01_Head', [6, 0, 0]); camSet(vl(a.clone().add(V(1.15, 0.02, -0.75)), a.clone().add(V(0.8, 0.0, -0.52)), ss(u)), a, lerp(28, 22, ss(u))); },
+  cam(lt, u) { const y = Math.PI / 2 - 0.4; const f = V(Math.sin(y), 0, Math.cos(y)); const a = boneWorld(C.alto, 'Bip01_Head', [6, 0, 0]).addScaledVector(f, 0.09).add(V(0, 0.05, 0)); const d = f.clone().applyAxisAngle(V(0, 1, 0), -0.55); camSet(vl(a.clone().addScaledVector(d, 1.25), a.clone().addScaledVector(d, 0.85), ss(u)), a, lerp(30, 24, ss(u))); },
   act(t, lt, u) { officeBase(t); bossSeated(t, Math.PI * 0.2, {}); altoStand(t, -3.6, 2.2, Math.PI / 2 - 0.4, { wide: 0.9 * sm(lt / 0.25), brows: 0.9, jaw: 0.12 }, idleLayers(C.alto, t, 'm_idle_breathe_01'), { breath: 0.2 }); postP({ vignette: 0.45, warm: 0.04 }); dofTo(OP(-3.6, 2.2, 1.64), 1.5); },
 });
 // flashback montage (desaturated, re-using earlier shots)
@@ -727,7 +727,7 @@ shot(83.7, 88.3, 'S5f without expecting', {
   act(t, lt, u) { scene5(t, { smile: 0.15 }, { brows: 0.3 }, 'm_gestic_talk_relaxed_02'); postP({ warm: 0.07, bloom: 0.8 }); dofTo(OP(BST[0], BST[1], 1.6), 0.4); },
 });
 shot(88.3, 90.8, 'S5g just a wallet', {
-  cam(lt, u) { const a = OP(1.48, 0.6, 1.25); camSet(vl(a.clone().add(V(1.1, 0.2, -0.5)), a.clone().add(V(0.8, 0.15, -0.35)), ss(u)), a, 25, 0.02); },
+  cam(lt, u) { const a = OP(1.48, 0.6, 1.3); camSet(vl(a.clone().add(V(1.3, 0.15, -0.6)), a.clone().add(V(1.0, 0.12, -0.45)), ss(u)), a, 27, 0.02); },
   act(t, lt, u) { scene5(t, {}, { smile: 0.35, lookY: -0.4, brows: 0.3 }, 'm_gestic_listen_neutral_01', null, { headPitch: 0.25, headYaw: -0.2 }); postP({ warm: 0.08, exposure: 0.76, contrast: 1.12 }); dofTo(OP(1.48, 0.6, 1.25), 1.2); },
 });
 shot(90.8, 95.4, 'S5h character revealed', {
