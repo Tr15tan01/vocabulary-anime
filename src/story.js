@@ -28,7 +28,7 @@ export async function init(ctx) {
     const v = tr.values, k = v.length / 3, d = v[(k - 1) * 3 + 2] - v[2];
     if (Math.abs(d) < 5) continue;
     for (let i = 0; i < k; i++) v[i * 3 + 2] -= d * (tr.times[i] - tr.times[0]) / (tr.times[k - 1] - tr.times[0]);
-    WALKV[n] = d / 100 / c.duration;
+    WALKV[n] = d / 100 / c.duration * BODY_S;   // characters are scaled (big-head toy proportions)
   }
   RUNV = WALKV.m_run_fast_01;
   console.log('[S] speeds ' + Object.entries(WALKV).map(([a, b]) => a + ':' + b.toFixed(2)).join(' '));
@@ -49,10 +49,12 @@ export async function init(ctx) {
 }
 
 let RUNV = 5.4;
+export const BODY_S = 0.95;
 const WALKV = { m_walk_neutral_01: 1.45, m_walk_neutral_02: 1.4, m_walk_cool_01: 1.3, m_walk_fast_01: 1.85, m_walk_stroll_01: 1.05, m_walk_stroll_02: 1.05, m_walk_slow_01: 0.9, f_walk_neutral_01: 1.3, f_walk_neutral_02: 1.3, f_walk_stroll_01: 1.0, f_walk_cool_01: 1.25, f_walk_fast_01: 1.7, m_run_fast_01: 5.4, m_run_fast_02: 5.4, m_run_neutral_01: 3.8 };
 
 // ---------------- speech ----------------
 function speaking(sp, t) {
+  t = toRender(t);
   for (const L of TL.lines) if (L.sp === sp && t >= L.start && t <= L.end) {
     const fr = VIS[L.id][Math.min(VIS[L.id].length - 1, Math.max(0, Math.floor((t - L.start) * 60 + 1)))];
     const [o, cen, lo, hi] = fr;
@@ -65,6 +67,12 @@ function speaking(sp, t) {
   }
   return null;
 }
+// story time-warp: shots are authored in "old" time; voices live in "new" (render) time
+function pw(t, a, b) { const W = TL.warp; if (!W) return t; if (t <= W[0][a]) return t - W[0][a] + W[0][b];
+  for (let i = 1; i < W.length; i++) if (t <= W[i][a]) { const k = (t - W[i - 1][a]) / Math.max(1e-6, W[i][a] - W[i - 1][a]); return W[i - 1][b] + k * (W[i][b] - W[i - 1][b]); }
+  const L = W[W.length - 1]; return t - L[a] + L[b]; }
+export function toStory(tn) { return pw(tn, 1, 0); }
+export function toRender(to) { return pw(to, 0, 1); }
 function lineById(id) { return TL.lines.find(l => l.id === id); }
 
 // ---------------- character acting ----------------
@@ -93,8 +101,8 @@ function act(ch, t, layers, face = {}, add = {}) {
   ch.pose(layers);
   const s = speaking(ch === C.alto ? 'alto' : ch === C.boss ? 'boss' : ch === C.recep ? 'recep' : '-', t);
   if (s) { face = { ...face, vis: s.vis }; }
-  ch.faceAnim(t, face);
-  ch.bonesAdd(t, add);
+  ch.faceAnim(C._tr ?? t, face);   // blinks + breathing on the real clock (story time may be stretched)
+  ch.bonesAdd(C._tr ?? t, add);
   return s;
 }
 // talking body: gesture while speaking, listening otherwise
@@ -102,7 +110,7 @@ function talkBody(ch, t, sp, base, talkClip, listenClip, opt = {}) {
   const s = speaking(sp, t);
   let gw = 0;
   // smooth gesture weight around speech
-  for (const L of TL.lines) if (L.sp === sp) { gw = Math.max(gw, sm((t - L.start + 0.3) / 0.4) * (1 - sm((t - L.end - 0.1) / 0.5))); }
+  const tr = toRender(t); for (const L of TL.lines) if (L.sp === sp) { gw = Math.max(gw, sm((tr - L.start + 0.3) / 0.4) * (1 - sm((tr - L.end - 0.1) / 0.5))); }
   gw *= opt.gmax ?? 0.85;
   const lw = (opt.lmax ?? 0.5) * (1 - gw);
   const ls = [L1(base + '|L', t + (ch.seed || 0) * 2, 1), L1(base + '|U', t + (ch.seed || 0) * 2, Math.max(0.001, 1 - gw - lw)), L1(talkClip + '|U', t * (opt.speed || 1) + (opt.toff || 0), Math.max(0.001, gw))];
@@ -191,6 +199,9 @@ function interiorWorld(t, where, opt = {}) {
 
 // ---------------- camera ----------------
 function camSet(pos, look, fov = 40, roll = 0) {
+  // toy heads are ~1.7x bigger than the old realistic ones: widen tight close-ups by backing the camera off along its line
+  const d = pos.distanceTo(look), hv = 2 * d * Math.tan(fov * Math.PI / 360), k = 1 + 0.75 * clamp((1.3 - hv) / 1.0);
+  if (k > 1.001) pos = look.clone().add(pos.clone().sub(look).multiplyScalar(k));
   const cam = C.camera; cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(look);
   if (roll) cam.rotateZ(roll);
   cam.fov = fov; cam.near = pos.y > 60 ? 0.5 : 0.05; cam.far = 3000; cam.updateProjectionMatrix();
@@ -735,7 +746,8 @@ shot(90.8, 95.4, 'S5h character revealed', {
   act(t, lt, u) { scene5(t, { smile: 0.25 * sm((lt - 1.2) / 0.6), brows: 0.15 }, {}, 'm_gestic_thoughtful_01'); postP({ warm: 0.1, bloom: 0.9, vignette: 0.36 }); dofTo(OP(BST[0], BST[1], 1.62), 1.2); },
 });
 shot(95.4, 98.7, 'S5i bring to our company', {
-  cam(lt, u) { const m = OP(2.4, 1.2, 0); const [p, l] = orbit(m, lerp(4.6, 3.9, u), lerp(1.4, 2.0, u), lerp(-0.3, 0.25, ss(u)) - Math.PI / 2 + 0.2, 1.2); camSet(p, l, 36); },
+  cam(lt, u) { const a = OP(1.48, 0.6, 1.3), b = OP(BST[0], BST[1], 1.62); const d = b.clone().sub(a).setY(0).normalize(); const sd = V(d.z, 0, -d.x);
+    const p = a.clone().addScaledVector(d, lerp(-1.0, -0.75, ss(u))).addScaledVector(sd, lerp(0.62, 0.5, u)).add(V(0, 0.32, 0)); camSet(p, b.clone().add(V(0, -0.12, 0)), lerp(32, 26, ss(u)), -0.01); },
   act(t, lt, u) { scene5(t, { smile: 0.4 }, { brows: 0.5 * sm((lt - 1) / 1) }, 'm_gestic_talk_neutral_01'); postP({ warm: 0.08, bloom: 0.8 }); dofTo(OP(2.4, 1.2, 1.3), 0.25); },
 });
 shot(98.7, 101.4, 'S5j does this mean', {
@@ -747,7 +759,7 @@ shot(101.4, 105.05, 'S5k first impression', {
   act(t, lt, u) { scene5(t, { smile: 0.75 }, {}, 'm_gestic_talk_relaxed_01'); postP({ warm: 0.1, bloom: 0.9 }); dofTo(OP(BST[0], BST[1], 1.6), 1.0); },
 });
 shot(105.05, 106.9, 'S5l no way bro', {
-  cam(lt, u) { const m = OP(2.4, 1.2, 0); const [p, l] = orbit(m, lerp(3.3, 2.8, u), 1.3, -Math.PI / 2 - 0.9 + u * 0.3, 1.2); camSet(p, l, 34); },
+  cam(lt, u) { const a = OP(1.48, 0.6, 1.25); camSet(vl(a.clone().add(V(1.35, 0.2, 0.55)), a.clone().add(V(1.05, 0.15, 0.42)), ss(u)), a, 27, 0.015); },
   act(t, lt, u) {
     officeBase(t);
     const b = C.boss; const lp = lt > 0.85 ? sm((lt - 0.85) / 0.2) : 0;

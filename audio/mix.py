@@ -1,7 +1,9 @@
 # Mix: voices (timeline) + music sections (level per section, ducked under speech) + synthesized SFX -> mix.wav
 import numpy as np, soundfile as sf, json, os, subprocess
 from scipy import signal
-SR = 48000; DUR = 123.0; N = int(DUR * SR)
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from warp import W, DURATION
+SR = 48000; DUR = DURATION; N = int(DUR * SR)
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 rng = np.random.default_rng(3)
 def sec(t): return int(t * SR)
@@ -9,8 +11,8 @@ def lp(x, f, o=2): b, a = signal.butter(o, f / (SR / 2), 'low'); return signal.l
 def hp(x, f, o=2): b, a = signal.butter(o, f / (SR / 2), 'high'); return signal.lfilter(b, a, x, axis=0)
 def bp(x, f1, f2, o=2): b, a = signal.butter(o, [f1 / (SR / 2), f2 / (SR / 2)], 'band'); return signal.lfilter(b, a, x, axis=0)
 def env(n, a, d): e = np.ones(n); na = max(1, int(a * SR)); nd = max(1, int(d * SR)); e[:na] = np.linspace(0, 1, na); e[-nd:] *= np.linspace(1, 0, nd); return e
-def add(buf, x, t, g=1.0, pan=0.0):
-    i = sec(t); x = np.asarray(x)
+def add(buf, x, t, g=1.0, pan=0.0, render_time=False):   # t in story time unless render_time
+    i = sec(t if render_time else W(t)); x = np.asarray(x)
     if x.ndim == 1: x = np.stack([x * np.sqrt(0.5 * (1 - pan)), x * np.sqrt(0.5 * (1 + pan))], 1) * np.sqrt(2)
     j = min(N, i + len(x)); buf[i:j] += x[:j - i] * g
 
@@ -22,12 +24,12 @@ for L in TL['lines']:
     d = signal.resample_poly(d, SR, sr)
     d = hp(d, 80); d = d / (np.max(np.abs(d)) + 1e-9) * 0.5
     # light "room": short early reflections, more inside the office
-    office = L['start'] > 50.5 and L['start'] < 106.9
+    office = L['start'] > W(50.5) and L['start'] < W(106.9)
     rv = np.zeros(int(0.09 * SR)); 
     for k, g in ((int(0.017 * SR), 0.18), (int(0.031 * SR), 0.12), (int(0.053 * SR), 0.08 if office else 0.04), (int(0.081 * SR), 0.05 if office else 0.02)): rv[k] = g
     rv[0] = 1.0; d = signal.fftconvolve(d, rv)[:len(d) + len(rv) - 1]
     pan = 0.0
-    add(voice, d, L['start'], 1.0, pan)
+    add(voice, d, L['start'], 1.0, pan, render_time=True)
 # voice activity envelope for ducking
 va = np.zeros(N)
 for L in TL['lines']: va[sec(L['start'] - 0.12):sec(L['end'] + 0.25)] = 1
@@ -53,13 +55,13 @@ for m in MS:
     fi = 0.02 if m['name'] in ('hook', 'chase', 'reveal') else 0.35
     d *= env(len(d), fi, 0.05 if m['name'] == 'reveal' else 0.5)[:, None]
     if m['name'] == 'awk':   # flashback moment stays quiet, music enters after
-        e = np.ones(len(d)); a = sec(55.0 - m['start']); e[:a] = 0; e[a:a + sec(0.4)] = np.linspace(0, 1, sec(0.4)); d *= e[:, None]
-    seg = np.zeros((N, 2)); add(seg, d, m['start'])
+        e = np.ones(len(d)); a = sec(W(55.0) - m['start']); e[:a] = 0; e[a:a + sec(0.4)] = np.linspace(0, 1, sec(0.4)); d *= e[:, None]
+    seg = np.zeros((N, 2)); add(seg, d, m['start'], render_time=True)
     dk = DUCK.get(m['name'], 0.42)
     music += seg * (1 - va_s * (1 - dk))[:, None]
 # emotional build: lift the emo section towards the end
 t = np.arange(N) / SR
-music *= (1 + 0.3 * np.clip((t - 88) / 18, 0, 1) * (t < 107))[:, None]
+music *= (1 + 0.3 * np.clip((t - W(88)) / (W(106) - W(88)), 0, 1) * (t < W(107)))[:, None]
 # end fade
 music *= np.clip((DUR - t) / 1.5, 0, 1)[:, None]
 
@@ -80,10 +82,10 @@ def city(d, g):
     x = lp(noise(d), 300) * 0.5 + bp(noise(d), 500, 2500) * 0.08
     rum = lp(noise(d), 120) * (0.6 + 0.4 * np.sin(np.arange(len(x)) / SR * 0.7))
     return (x + rum * 0.8) * g
-for a, b, g in ((0, 20.6, 0.05), (20.6, 41.8, 0.04), (41.8, 50.5, 0.02), (106.9, 118.9, 0.045)):
-    c = city(b - a, g); c *= env(len(c), 0.3, 0.4); L_ = city(b - a, g) * env(len(c), 0.3, 0.4); add(sfx, np.stack([c, L_], 1), a)
+for a, b, g in ((0, 20.6, 0.05), (20.6, 41.8, 0.04), (41.8, 50.5, 0.02), (106.9, 130.4, 0.045)):
+    c = city(W(b) - W(a), g); c *= env(len(c), 0.3, 0.4); L_ = city(b - a, g) * env(len(c), 0.3, 0.4); add(sfx, np.stack([c, L_], 1), a)
 # office room tone
-rt = lp(noise(106.9 - 50.5), 200) * 0.012; add(sfx, rt * env(len(rt), 0.5, 0.5), 50.5)
+rt = lp(noise(W(106.9) - W(50.5)), 200) * 0.012; add(sfx, rt * env(len(rt), 0.5, 0.5), 50.5)
 # passing cars (whoosh pass-bys) during street
 for tp in (1.2, 5.6, 9.8, 12.6, 15.0, 22.0, 27.5, 33.8, 39.6, 108.0, 114.5): add(sfx, lp(whoosh(1.6, 150, 900, 0.18), 1200), tp, 1.0, rng.uniform(-0.6, 0.6))
 # footsteps: walk (scene 1), run (chase)
@@ -125,7 +127,7 @@ tt = np.arange(int(0.5 * SR)) / SR; add(sfx, np.sin(2 * np.pi * (700 + 200 * np.
 # headphones on (soft rustle), whoosh into crane, title hit + shimmer
 add(sfx, bp(noise(0.3), 800, 4000) * env(int(0.3 * SR), 0.05, 0.2) * 0.08, 109.7)
 add(sfx, whoosh(2.5, 200, 1800, 0.2), 114.5)
-add(sfx, thud(55, 1.5, 0.6), 118.9); sh = sum(tone(f, 2.5) * np.exp(-np.arange(int(2.5 * SR)) / SR * 1.5) for f in (1046, 1318, 1568, 2093)) * 0.05; add(sfx, sh, 119.1)
+add(sfx, whoosh(0.8, 300, 2500, 0.18), 118.7); add(sfx, thud(55, 1.5, 0.6), 130.4); sh = sum(tone(f, 2.5) * np.exp(-np.arange(int(2.5 * SR)) / SR * 1.5) for f in (1046, 1318, 1568, 2093)) * 0.05; add(sfx, sh, 130.6)
 
 # ---------------- master ----------------
 mix = voice * 1.0 + music + sfx * 1.0

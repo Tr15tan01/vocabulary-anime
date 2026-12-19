@@ -1,6 +1,7 @@
 // Rocketbox character: FBX + own PBR materials + deterministic animation layers + face (blink, lipsync, expressions)
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { styFace, styBones } from './stylize.js';
 
 const texLoader = new THREE.TextureLoader();
 const texCache = new Map();
@@ -35,11 +36,12 @@ export const AV = {
 export class Character {
   constructor() { this.root = new THREE.Group(); this.layers = []; this.morph = null; }
 
-  static async create(name, { facial = false, prefix, bodyTex, headTex, hairTex, tint } = {}) {
+  static async create(name, { facial = false, prefix, bodyTex, headTex, hairTex, tint, sty = false } = {}) {
     const ch = new Character(); ch.name = name;
     const dir = '/assets/rb/' + name + '/';
     const files = await (await fetch(dir)).text().catch(() => '');
     if (!prefix) { const m = files.match(/([mf]\d{3})_body_color/); prefix = m ? m[1] : 'm000'; }
+    if (sty && !bodyTex) bodyTex = prefix + '_body_color_sty.jpg';
     const o = await new FBXLoader(noTexManager).loadAsync(dir + name + (facial ? '_facial' : '') + '.fbx');
     o.scale.setScalar(0.01);
     ch.model = o; ch.root.add(o);
@@ -97,6 +99,7 @@ export class Character {
       a.setEffectiveWeight(l.weight / (tt || 1));
     }
     this.mixer.update(0);
+    styBones(this);
   }
 
   setMorph(key, v) { if (!this.morph) return; const i = this.mIdx[key]; if (i !== undefined) this.morph.morphTargetInfluences[i] = v; }
@@ -104,6 +107,7 @@ export class Character {
 
   // procedural face + secondary motion, after pose()
   faceAnim(t, f = {}) {
+    if (this.sty) { styFace(this, t, f); return; }
     if (!this.morph) return;
     this.clearMorphs();
     // blinks: pseudo-random intervals 1.6-4.2s, 0.15s long

@@ -5,6 +5,7 @@ import { Character, loadClip } from './character.js';
 import { Post } from './post.js';
 import { Overlay } from './overlay.js';
 import * as STORY from './story.js';
+import { stylize, pedStyle } from './stylize.js';
 
 const q = new URLSearchParams(location.search);
 const SCALE = +(q.get('scale') || 1);
@@ -78,10 +79,13 @@ const bike = new THREE.Group(); scene.add(bike);
 
 // ---------------- characters ----------------
 const [alto, boss, recep] = await Promise.all([
-  Character.create('Male_Adult_10', { facial: true, bodyTex: 'm024_body_color_alto.jpg' }),
-  Character.create('Business_Male_03', { facial: true, headTex: 'm020_head_color_boss.jpg', hairTex: 'm020_opacity_color_boss.png' }),
-  Character.create('Business_Female_01', { facial: true }),
+  Character.create('Male_Adult_10', { facial: true, sty: true }),
+  Character.create('Business_Male_03', { facial: true, sty: true }),
+  Character.create('Business_Female_01', { facial: true, sty: true }),
 ]);
+stylize(alto, { hair: 'alto', lid: 0.42, smirk: 0.5, browW: 11 });
+stylize(boss, { hair: 'boss', lid: 0.36, browCol: '#8f8c88', browW: 9, moustache: '#a19e99', wrinkles: true, smile: 0.15 });
+stylize(recep, { hair: 'bob', hairColor: 0x3a2418, lid: 0.12, smile: 0.35 });
 alto.seed = 0.4; boss.seed = 1.9; recep.seed = 2.7;
 [alto, boss, recep].forEach(c => scene.add(c.root));
 // headphones for Alto (around neck / on head) attached to neck bone
@@ -111,7 +115,8 @@ scene.add(phone);
 // pedestrians
 const pedNames = ['Male_Adult_01', 'Female_Adult_01', 'Business_Male_01', 'Female_Adult_02', 'Male_Adult_02', 'Business_Female_02', 'Male_Adult_06', 'Female_Adult_04', 'Business_Male_02', 'Female_Adult_05', 'Male_Adult_08', 'Business_Female_03', 'Male_Adult_09', 'Female_Adult_08', 'Male_Adult_11', 'Business_Male_05', 'Male_Adult_14', 'Business_Female_04', 'Male_Adult_16'];
 const NPED = +(q.get('peds') || 19);
-const peds = await Promise.all(pedNames.slice(0, NPED).map(n => Character.create(n, {})));
+const peds = await Promise.all(pedNames.slice(0, NPED).map(n => Character.create(n, { sty: true })));
+peds.forEach((p, i) => stylize(p, pedStyle(i, /Female/.test(p.name))));
 peds.forEach((p, i) => { p.seed = i * 0.37; scene.add(p.root); });
 
 const clipNames = ['m_idle_breathe_01', 'm_idle_breathe_02', 'm_idle_neutral_01', 'm_idle_look_around_01', 'm_walk_neutral_01', 'm_walk_cool_01', 'm_walk_fast_01', 'm_walk_stroll_01', 'm_run_fast_01', 'm_run_neutral_01', 'm_cell_phone_textmessage', 'm_gestic_talk_neutral_01', 'm_gestic_talk_neutral_02', 'm_gestic_talk_neutral_03', 'm_gestic_talk_relaxed_01', 'm_gestic_talk_relaxed_02', 'm_gestic_talk_cool', 'm_gestic_talk_excited_01', 'm_gestic_talk_self_assured_01', 'm_gestic_listen_neutral_01', 'm_gestic_listen_relaxed_01', 'm_gestic_listen_accept_01', 'm_gestic_shrug_01', 'm_gestic_laugh_low', 'm_gestic_laugh_loud', 'm_gestic_thoughtful_01', 'm_invite_sit', 'm_sit_chair_breathe_01', 'm_sit_chair_idle_nervous_01', 'm_sit_chair_idle_neutral_01', 'm_sit_chair_gestic_shrug_01', 'm_sit_chair_gestic_thoughtful', 'm_sit_table_breathe_01', 'm_sit_table_idle_neutral_01', 'm_sit_table_gestic_thoughtful', 'm_sit_table_gestic_shrug_01', 'm_crouch_in', 'm_crouch_idle', 'm_crouch_out', 'm_headphones_idle', 'm_idle_scratch_head_01', 'm_gestic_presentation_right_01', 'm_cell_phone_talk_01', 'f_idle_breathe_01', 'f_idle_neutral_01', 'f_gestic_talk_neutral_01', 'f_gestic_talk_relaxed_01', 'f_invite_sit', 'f_walk_neutral_01', 'f_walk_neutral_02', 'f_walk_fast_01', 'f_walk_stroll_01', 'f_cell_phone_textmessage', 'm_walk_stroll_02', 'f_walk_cool_01', 'm_walk_neutral_02', 'm_walk_slow_01', 'm_run_fast_02', 'm_wave_01', 'm_idle_breathe_03', 'm_idle_neutral_02'];
@@ -128,17 +133,17 @@ await STORY.init(ctx);
 console.log('[S] clips ' + ['m_crouch_in','m_crouch_out','m_crouch_idle','m_wave_01','m_invite_sit','f_invite_sit','m_gestic_laugh_low','m_idle_scratch_head_01','m_headphones_idle','m_run_fast_01','m_walk_neutral_01'].map(n => n + ':' + clips[n].duration.toFixed(2)).join(' '));
 
 window.renderFrame = (f) => {
-  const fps = 30, t = f / fps;
+  const fps = 30, tr = f / fps, t = STORY.toStory(tr);   // tr = render time (voices/subs), t = story time (shots)
   // previous camera for motion blur (half-frame shutter)
-  ctx._nextT = t;
-  STORY.apply(ctx, t - 0.5 / fps, { camOnly: true });
+  ctx._nextT = t; ctx._tr = tr;
+  STORY.apply(ctx, STORY.toStory(tr - 0.5 / fps), { camOnly: true });
   camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   const prevVP = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const info = STORY.apply(ctx, t, {});
   post.prevVP.copy(info && info.cut ? new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse) : prevVP); post.hasPrev = true;
   // keep the shadow camera around the action
   post.render(scene, camera, { time: f });
-  overlay.draw(ctx, t);
+  overlay.draw(ctx, t, tr);
   return true;
 };
 window.frameJPEG = (qual = 0.92) => overlay.canvas.toDataURL('image/jpeg', qual);

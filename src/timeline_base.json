@@ -1,0 +1,329 @@
+{
+ "duration": 134.5,
+ "lines": [
+  {
+   "id": "a01",
+   "sp": "alto",
+   "t": "First real job interview. Please don't mess this up, bro.",
+   "ka": "პირველი ნამდვილი გასაუბრება. ოღონდ არ გააფუჭო, ძმაო.",
+   "hl": "mess this up",
+   "start": 4.7,
+   "end": 7.682
+  },
+  {
+   "id": "a02",
+   "sp": "alto",
+   "t": "Yo! Sir! You dropped something!",
+   "ka": "ეი! ბატონო! რაღაც დაგივარდათ!",
+   "hl": "You dropped something",
+   "start": 10.8,
+   "end": 12.044
+  },
+  {
+   "id": "a03",
+   "sp": "alto",
+   "t": "Ah, come on, man...",
+   "ka": "ეჰ, ნუ რა, ძმაო...",
+   "hl": "come on, man",
+   "start": 13.15,
+   "end": 14.092
+  },
+  {
+   "id": "a04",
+   "sp": "alto",
+   "t": "Hey! Wait up!",
+   "ka": "ეი! მოიცადეთ!",
+   "hl": "Wait up",
+   "start": 14.6,
+   "end": 15.323
+  },
+  {
+   "id": "a05",
+   "sp": "alto",
+   "t": "Yo! Excuse me! I think this is yours, man.",
+   "ka": "ეი! უკაცრავად! მგონი, ეს თქვენია.",
+   "hl": "Excuse me",
+   "start": 20.8,
+   "end": 23.007
+  },
+  {
+   "id": "b06",
+   "sp": "boss",
+   "t": "My goodness! My wallet! Thank you so much.",
+   "ka": "ღმერთო ჩემო! ჩემი საფულე! დიდი მადლობა.",
+   "hl": "My goodness",
+   "start": 23.1,
+   "end": 25.735
+  },
+  {
+   "id": "b07",
+   "sp": "boss",
+   "t": "Everything appears to be here. I cannot thank you enough.",
+   "ka": "როგორც ჩანს, ყველაფერი ადგილზეა. არ ვიცი, როგორ გადაგიხადოთ მადლობა.",
+   "hl": "I cannot thank you enough",
+   "start": 25.85,
+   "end": 29.11
+  },
+  {
+   "id": "a08",
+   "sp": "alto",
+   "t": "All good, man. Just doing my thing.",
+   "ka": "არაფრის, ძმაო. უბრალოდ, ჩემებურად ვიქცევი.",
+   "hl": "All good",
+   "start": 29.2,
+   "end": 30.835
+  },
+  {
+   "id": "b09",
+   "sp": "boss",
+   "t": "You went to quite some trouble to return it.",
+   "ka": "საკმაოდ შეწუხდით მის დასაბრუნებლად.",
+   "hl": "quite some trouble",
+   "start": 30.95,
+   "end": 33.028
+  },
+  {
+   "id": "a10",
+   "sp": "alto",
+   "t": "Yeah, well... wouldn't want someone losing their stuff, right?",
+   "ka": "ჰო, აბა... არ მინდა, ვინმემ თავისი ნივთები დაკარგოს, ხომ?",
+   "hl": "wouldn't want",
+   "start": 33.12,
+   "end": 36.006
+  },
+  {
+   "id": "b11",
+   "sp": "boss",
+   "t": "That's very decent of you.",
+   "ka": "ეს ძალიან ღირსეული საქციელია.",
+   "hl": "very decent of you",
+   "start": 36.1,
+   "end": 37.668
+  },
+  {
+   "id": "a12",
+   "sp": "alto",
+   "t": "No worries. Have a good one!",
+   "ka": "არაუშავს. კარგად იყავით!",
+   "hl": "Have a good one",
+   "start": 37.75,
+   "end": 39.002
+  },
+  {
+   "id": "a13",
+   "sp": "alto",
+   "t": "Oh, crap. I'm late!",
+   "ka": "ოჰ, ვაიმე. ვაგვიანებ!",
+   "hl": "I'm late",
+   "start": 39.95,
+   "end": 40.994
+  },
+  {
+   "id": "r14",
+   "sp": "recep",
+   "t": "Good morning. You must be here for the interview?",
+   "ka": "დილა მშვიდობისა. გასაუბრებაზე ბრძანდებით, არა?",
+   "hl": "You must be",
+   "start": 44.0,
+   "end": 46.328
+  },
+  {
+   "id": "a15",
+   "sp": "alto",
+   "t": "Yeah, that's me. Sorry I'm a little late.",
+   "ka": "ჰო, მე ვარ. ბოდიში, ცოტა დავაგვიანე.",
+   "hl": "a little late",
+   "start": 46.4,
+   "end": 48.157
+  },
+  {
+   "id": "r16",
+   "sp": "recep",
+   "t": "That's quite alright. Please come this way.",
+   "ka": "არა უშავს. გთხოვთ, აქეთ მობრძანდით.",
+   "hl": "come this way",
+   "start": 48.25,
+   "end": 50.4
+  },
+  {
+   "id": "b17",
+   "sp": "boss",
+   "t": "Good morning. Please, come in.",
+   "ka": "დილა მშვიდობისა. გთხოვთ, შემობრძანდით.",
+   "hl": "come in",
+   "start": 50.9,
+   "end": 52.596
+  },
+  {
+   "id": "a18",
+   "sp": "alto",
+   "t": "Wait... YOU?",
+   "ka": "მოიცა... თქვენ?",
+   "hl": "Wait",
+   "start": 55.05,
+   "end": 56.508
+  },
+  {
+   "id": "b19",
+   "sp": "boss",
+   "t": "Ah! We meet again.",
+   "ka": "აჰ! ისევ შევხვდით.",
+   "hl": "We meet again",
+   "start": 56.6,
+   "end": 57.69
+  },
+  {
+   "id": "a20",
+   "sp": "alto",
+   "t": "Hold up. You're the guy from the street?",
+   "ka": "მოიცა. თქვენ ის კაცი ხართ, ქუჩიდან?",
+   "hl": "Hold up",
+   "start": 57.8,
+   "end": 59.337
+  },
+  {
+   "id": "b21",
+   "sp": "boss",
+   "t": "Indeed. And I believe you are here for an interview.",
+   "ka": "დიახ. და, მგონი, გასაუბრებაზე მობრძანდით.",
+   "hl": "Indeed",
+   "start": 59.45,
+   "end": 62.609
+  },
+  {
+   "id": "a22",
+   "sp": "alto",
+   "t": "Yeah... this is awkward.",
+   "ka": "ჰო... უხერხულად გამოვიდა.",
+   "hl": "awkward",
+   "start": 62.7,
+   "end": 64.494
+  },
+  {
+   "id": "b23",
+   "sp": "boss",
+   "t": "Before we begin, I would like to tell you something.",
+   "ka": "სანამ დავიწყებთ, რაღაცის თქმა მინდა.",
+   "hl": "Before we begin",
+   "start": 65.4,
+   "end": 68.331
+  },
+  {
+   "id": "b24",
+   "sp": "boss",
+   "t": "I have interviewed hundreds of candidates over the years.",
+   "ka": "წლების განმავლობაში ასობით კანდიდატს გავესაუბრე.",
+   "hl": "over the years",
+   "start": 68.45,
+   "end": 71.742
+  },
+  {
+   "id": "b25",
+   "sp": "boss",
+   "t": "Many arrive with impressive résumés and carefully rehearsed answers.",
+   "ka": "ბევრი შთამბეჭდავი რეზიუმეთი და ზედმიწევნით გაზეპირებული პასუხებით მოდის.",
+   "hl": "carefully rehearsed",
+   "start": 71.85,
+   "end": 76.198
+  },
+  {
+   "id": "b26",
+   "sp": "boss",
+   "t": "But this morning, I witnessed something far more important.",
+   "ka": "მაგრამ დღეს დილით ბევრად უფრო მნიშვნელოვანს შევესწარი.",
+   "hl": "far more important",
+   "start": 76.35,
+   "end": 79.86
+  },
+  {
+   "id": "b27",
+   "sp": "boss",
+   "t": "You had somewhere important to be. You were clearly in a hurry.",
+   "ka": "მნიშვნელოვანი შეხვედრა გქონდათ. აშკარად გეჩქარებოდათ.",
+   "hl": "in a hurry",
+   "start": 80.0,
+   "end": 83.647
+  },
+  {
+   "id": "b28",
+   "sp": "boss",
+   "t": "Yet you chose to help a stranger, without expecting anything in return.",
+   "ka": "მაინც უცნობის დახმარება არჩიეთ, სანაცვლოდ არაფრის მოლოდინის გარეშე.",
+   "hl": "in return",
+   "start": 83.8,
+   "end": 88.258
+  },
+  {
+   "id": "a29",
+   "sp": "alto",
+   "t": "Man, I mean... it was just a wallet.",
+   "ka": "კაცო, ანუ... უბრალოდ საფულე იყო.",
+   "hl": "I mean",
+   "start": 88.4,
+   "end": 90.525
+  },
+  {
+   "id": "b30",
+   "sp": "boss",
+   "t": "Perhaps. But character is often revealed through the smallest decisions.",
+   "ka": "შესაძლოა. მაგრამ ხასიათი ხშირად ყველაზე პატარა გადაწყვეტილებებში ჩანს.",
+   "hl": "the smallest decisions",
+   "start": 90.9,
+   "end": 95.195
+  },
+  {
+   "id": "b31",
+   "sp": "boss",
+   "t": "I would very much like to see what you could bring to our company.",
+   "ka": "ძალიან მინდა ვნახო, რა შეგიძლიათ შესძინოთ ჩვენს კომპანიას.",
+   "hl": "bring to our company",
+   "start": 95.45,
+   "end": 98.631
+  },
+  {
+   "id": "a32",
+   "sp": "alto",
+   "t": "Wait... so, does this mean...?",
+   "ka": "მოიცა... ანუ, ეს ნიშნავს...?",
+   "hl": "does this mean",
+   "start": 98.75,
+   "end": 101.316
+  },
+  {
+   "id": "b33",
+   "sp": "boss",
+   "t": "Let's just say you've made an excellent first impression.",
+   "ka": "ვთქვათ ასე: შესანიშნავი პირველი შთაბეჭდილება მოახდინეთ.",
+   "hl": "an excellent first impression",
+   "start": 101.45,
+   "end": 105.005
+  },
+  {
+   "id": "a34",
+   "sp": "alto",
+   "t": "No way, bro...",
+   "ka": "არ მჯერა, ძმაო...",
+   "hl": "No way",
+   "start": 105.15,
+   "end": 105.982
+  },
+  {
+   "id": "a35",
+   "sp": "alto",
+   "t": "Guess today wasn't a waste of time.",
+   "ka": "როგორც ჩანს, დღეს დრო ტყუილად არ დამიკარგავს.",
+   "hl": "a waste of time",
+   "start": 111.7,
+   "end": 113.345
+  },
+  {
+   "id": "n36",
+   "sp": "narr",
+   "t": "Sometimes, the right opportunity finds you... when you're busy doing the right thing.",
+   "ka": "ზოგჯერ სწორი შესაძლებლობა თავად გპოულობს... როცა სწორ საქმეს აკეთებ.",
+   "hl": "the right opportunity",
+   "start": 113.6,
+   "end": 118.041
+  }
+ ]
+}

@@ -16,7 +16,7 @@ export class Overlay {
     this.events = { phone: [], hook: [], title: null };
   }
 
-  draw(ctx, t) {
+  draw(ctx, t, tr = t) {
     const g = this.g, W = this.W, H = this.H, s = this.s;
     g.clearRect(0, 0, W, H);
     g.drawImage(this.src, 0, 0, W, H);
@@ -24,7 +24,7 @@ export class Overlay {
     if (st.hook) this.hook(t, st.hook);
     if (st.phoneUI) this.phoneUI(t, st.phoneUI);
     if (st.title) this.title(t, st.title);
-    if (!st.noSubs) this.subs(t);
+    if (!st.noSubs) this.subs(tr);
   }
 
   // ---------- subtitles ----------

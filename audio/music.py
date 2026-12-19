@@ -149,7 +149,9 @@ def emotional(length):   # piano + strings, slow build, peak near the end
         if prog_u > 0.7 and bar % 2 == 0: s.n(9, b0, 0.5, 52 if bar % 4 == 0 else 51, 50)  # soft cymbal swell
     return s
 
-SECTIONS = [  # name, start, end, writer
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from warp import W
+SECTIONS = [  # name, start, end, writer (story time; warped to render time below)
     ('hook', 0.0, 2.8, lambda L: hook(L)),
     ('lofi1', 2.8, 14.1, lambda L: lofi(L, 84, intro=0.0)),
     ('chase', 14.1, 20.6, lambda L: chase(L)),
@@ -158,10 +160,11 @@ SECTIONS = [  # name, start, end, writer
     ('reveal', 50.5, 52.65, lambda L: reveal(L)),
     ('awk', 53.65, 65.4, lambda L: awkward(L)),
     ('emo', 65.4, 106.9, lambda L: emotional(L)),
-    ('end', 106.9, 123.0, lambda L: lofi(L, 84, intro=1.0, bright=1.0)),
+    ('end', 106.9, 134.5, lambda L: lofi(L, 84, intro=1.0, bright=1.0)),
 ]
 meta = []
 for name, a, b, fn in SECTIONS:
+    a, b = round(W(a), 3), round(W(b), 3)
     L = b - a + 1.2   # tail for crossfade
     song = fn(L); mid = os.path.join(OUT, name + '.mid'); wav = os.path.join(OUT, name + '.wav')
     song.save(mid)
