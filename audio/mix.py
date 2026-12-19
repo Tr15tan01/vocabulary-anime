@@ -83,7 +83,7 @@ def city(d, g):
     rum = lp(noise(d), 120) * (0.6 + 0.4 * np.sin(np.arange(len(x)) / SR * 0.7))
     return (x + rum * 0.8) * g
 for a, b, g in ((0, 20.6, 0.05), (20.6, 41.8, 0.04), (41.8, 50.5, 0.02), (106.9, 130.4, 0.045)):
-    c = city(W(b) - W(a), g); c *= env(len(c), 0.3, 0.4); L_ = city(b - a, g) * env(len(c), 0.3, 0.4); add(sfx, np.stack([c, L_], 1), a)
+    c = city(W(b) - W(a), g); c *= env(len(c), 0.3, 0.4); L_ = city(W(b) - W(a), g) * env(len(c), 0.3, 0.4); add(sfx, np.stack([c, L_], 1), a)
 # office room tone
 rt = lp(noise(W(106.9) - W(50.5)), 200) * 0.012; add(sfx, rt * env(len(rt), 0.5, 0.5), 50.5)
 # passing cars (whoosh pass-bys) during street
@@ -127,7 +127,9 @@ tt = np.arange(int(0.5 * SR)) / SR; add(sfx, np.sin(2 * np.pi * (700 + 200 * np.
 # headphones on (soft rustle), whoosh into crane, title hit + shimmer
 add(sfx, bp(noise(0.3), 800, 4000) * env(int(0.3 * SR), 0.05, 0.2) * 0.08, 109.7)
 add(sfx, whoosh(2.5, 200, 1800, 0.2), 114.5)
-add(sfx, whoosh(0.8, 300, 2500, 0.18), 118.7); add(sfx, thud(55, 1.5, 0.6), 130.4); sh = sum(tone(f, 2.5) * np.exp(-np.arange(int(2.5 * SR)) / SR * 1.5) for f in (1046, 1318, 1568, 2093)) * 0.05; add(sfx, sh, 130.6)
+add(sfx, whoosh(0.8, 300, 2500, 0.18), 118.7)
+for i in range(12): add(sfx, (tone(1568 + 110 * (i % 4), 0.12) * np.exp(-np.arange(int(0.12 * SR)) / SR * 30)) * 0.05, 118.9 + 0.45 + i * 0.42 + 0.05)
+add(sfx, whoosh(0.6, 2500, 300, 0.15), 130.1); add(sfx, thud(55, 1.5, 0.6), 130.4); sh = sum(tone(f, 2.5) * np.exp(-np.arange(int(2.5 * SR)) / SR * 1.5) for f in (1046, 1318, 1568, 2093)) * 0.05; add(sfx, sh, 130.6)
 
 # ---------------- master ----------------
 mix = voice * 1.0 + music + sfx * 1.0

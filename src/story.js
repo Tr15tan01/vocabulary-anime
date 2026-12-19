@@ -274,7 +274,7 @@ shot(2.8, 4.6, 'S1b walk+phone', {
     phonesOn('head'); C.wallet.visible = false;
     if (gw > 0.3) inHand(C.phone, C.alto, 'R', [9, 2, 2], [Math.PI / 2, 0, 0]);
     bossWalk(t);
-    C.storyState.phoneUI = { t0: 3.35, t1: 4.6, app: 'CALENDAR', time: '9:47 AM', title: 'JOB INTERVIEW — 10:00 AM', sub: 'Novara Group · 42nd floor', icon: '#ff3b30', glyph: '31' };
+    C.storyState.phoneUI = { t0: 3.35, t1: 4.6, app: 'CALENDAR', time: '9:47 AM', title: 'JOB INTERVIEW — 10:00 AM', sub: 'Novara Group · 42nd floor', icon: '#ff3b30', glyph: '31', ka: 'სამუშაო გასაუბრება — 10:00' };
     postP({}); dofTo(V(AX(t), 1.45, AZ), 0.9);
   },
 });
@@ -361,7 +361,7 @@ shot(12.1, 13.1, 'S2c phone check', {
     const a = C.alto; show(a); put(a, WALLET_X - 0.45, SIDE, AZ - 0.1, Math.PI / 2);
     act(a, t, idleLayers(a, t, 'm_idle_breathe_02', 'm_cell_phone_textmessage', 1, 1.5 + lt), { lookY: -0.5 }, { headPitch: 0.35 });
     phonesOn('neck'); inHand(C.phone, a, 'R', [9, 2, 2], [Math.PI / 2, 0, 0]); inHand(C.wallet, a, 'L', [9, 2, -3]);
-    C.storyState.phoneUI = { t0: 12.15, t1: 13.1, app: 'REMINDER', time: '9:56 AM', title: 'Interview in 4 min!', sub: 'Novara Group HQ', icon: '#ff9500', glyph: '⏰', clock: '9:56', urgent: true, y: 260 };
+    C.storyState.phoneUI = { t0: 12.15, t1: 13.1, app: 'REMINDER', time: '9:56 AM', title: 'Interview in 4 min!', sub: 'Novara Group HQ', icon: '#ff9500', glyph: '⏰', clock: '9:56', urgent: true, y: 260, ka: 'გასაუბრებამდე 4 წუთია!' };
     postP({}); dofTo(V(WALLET_X, 1.2, AZ), 1.0);
   },
 });
@@ -564,7 +564,7 @@ shot(39.0, 39.95, 'S3i 10:04', {
   act(t, lt, u) {
     plazaActors(t, { altoX: PLZ.ax - 1.5, altoZ: PLZ.az - 0.6, altoYaw: -2.3, altoLayers: tt => idleLayers(C.alto, tt, 'm_idle_breathe_01', 'm_cell_phone_textmessage', 1, 1.6 + lt), altoWide: sm((lt - 0.45) / 0.15) * 0.9, altoBrows: sm((lt - 0.45) / 0.15) });
     inHand(C.phone, C.alto, 'R', [9, 2, 2], [Math.PI / 2, 0, 0]);
-    C.storyState.phoneUI = { t0: 39.05, t1: 39.95, app: 'CLOCK', time: 'now', title: '10:04 AM', sub: 'You are late for: JOB INTERVIEW', icon: '#ff3b30', glyph: '!', clock: '10:04', urgent: true, y: 240 };
+    C.storyState.phoneUI = { t0: 39.05, t1: 39.95, app: 'CLOCK', time: 'now', title: '10:04 AM', sub: 'You are late for: JOB INTERVIEW', icon: '#ff3b30', glyph: '!', clock: '10:04', urgent: true, y: 240, ka: 'გასაუბრებაზე აგვიანებ!' };
     postP({}); dofTo(V(PLZ.ax - 1.5, 1.3, PLZ.az - 0.6), 1.0);
   },
 });
@@ -798,7 +798,7 @@ shot(110.4, 111.65, 'S6c welcome message', {
     const a = C.alto; show(a); const e = EXT(); put(a, e.x + 1.65, SIDE, e.z - 0.8, 0.65 + Math.PI);
     act(a, t, idleLayers(a, t, 'm_idle_breathe_01', 'm_cell_phone_textmessage', 1, 1.5 + lt), { smile: 0.4 + 0.4 * sm((lt - 0.4) / 0.4), lookY: -0.5 }, { headPitch: 0.35 });
     phonesOn('head', a); inHand(C.phone, a, 'R', [9, 2, 2], [Math.PI / 2, 0, 0]);
-    C.storyState.phoneUI = { t0: 110.5, t1: 111.65, app: 'MESSAGES', time: 'now', title: 'Welcome to the team! 🎉', sub: 'Novara Group HR', icon: '#34c759', glyph: '✉', y: 300 };
+    C.storyState.phoneUI = { t0: 110.5, t1: 111.65, app: 'MESSAGES', time: 'now', title: 'Welcome to the team! 🎉', sub: 'Novara Group HR', icon: '#34c759', glyph: '✉', y: 300, ka: 'კეთილი იყოს შენი მობრძანება გუნდში! 🎉' };
     postP({ bloom: 0.9, warm: 0.1 }); dofTo(V(e.x + 1.65, 1.3, e.z - 0.8), 1.0);
   },
 });
@@ -822,9 +822,13 @@ shot(113.55, 118.9, 'S6e walk away + crane', {
     postP({ bloom: 1.0, warm: 0.12, fade: sm((lt - 4.65) / 0.7), tilt: 0.5 * sm((u - 0.4) / 0.6) });
   },
 });
-shot(118.9, 123.0, 'Title', {
+shot(118.9, 130.4, 'Phrases', {
+  cam(lt, u) { const x = lerp(-20, 30, u); camSet(V(x, 34, 46), V(x + 18, 0, 0), 42); },
+  act(t, lt, u) { streetWorld(t, V(lerp(-20, 30, u) + 15, 0, 0), { noPeds: false, shadow: 70, focus: V(lerp(-20, 30, u) + 15, 0, 0) }); postP({ tilt: 0.9, tiltCenter: 0.5, bloom: 0.6 }); C.storyState.phrases = { t0: 118.9, dur: 11.5 }; C.storyState.noSubs = true; },
+});
+shot(130.4, 134.5, 'Title', {
   cam(lt, u) { const h = V(C.HQ.x - 20, 0, C.HQ.z + 30); const a = 2.3 + lt * 0.06; camSet(V(h.x + Math.sin(a) * 150, lerp(120, 100, u), h.z + Math.cos(a) * 150), h.clone().add(V(0, 30, 0)), 44); },
-  act(t, lt, u) { streetWorld(t, V(C.HQ.x, 0, 0), { noPeds: true, shadow: 90, focus: V(C.HQ.x, 0, C.HQ.z + 20) }); postP({ tilt: 0.7, tiltCenter: 0.45, bloom: 0.9, exposure: 0.8 }); C.storyState.title = { t0: 118.9 }; C.storyState.noSubs = true; },
+  act(t, lt, u) { streetWorld(t, V(C.HQ.x, 0, 0), { noPeds: true, shadow: 90, focus: V(C.HQ.x, 0, C.HQ.z + 20) }); postP({ tilt: 0.7, tiltCenter: 0.45, bloom: 0.9, exposure: 0.8 }); C.storyState.title = { t0: 130.4 }; C.storyState.noSubs = true; },
 });
 
 // -------------------------------------------------------------------------------------------

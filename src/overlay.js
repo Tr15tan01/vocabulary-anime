@@ -24,6 +24,7 @@ export class Overlay {
     if (st.hook) this.hook(t, st.hook);
     if (st.phoneUI) this.phoneUI(t, st.phoneUI);
     if (st.title) this.title(t, st.title);
+    if (st.phrases) this.phrases(t, st.phrases);
     if (!st.noSubs) this.subs(tr);
   }
 
@@ -33,16 +34,16 @@ export class Overlay {
     if (!L) return;
     const g = this.g, s = this.s, W = this.W, H = this.H;
     const a = ease((t - (L.start - 0.08)) / 0.12) * (1 - ease((t - (L.end + 0.2)) / 0.15));
-    const y0 = H * 0.725;
+    const y0 = H * 0.715;
     g.save(); g.globalAlpha = a;
     // wrap English into lines (max width)
-    const maxW = W * 0.86;
-    let fs = 64 * s; g.font = `800 ${fs}px ${EN}`;
+    const maxW = W * 0.9;
+    let fs = 60 * s; g.font = `800 ${fs}px ${EN}`;
     const words = L.t.split(' ');
     const rows = []; let cur = [];
     for (const w of words) { const test = [...cur, w].join(' '); if (g.measureText(test).width > maxW * 0.9 && cur.length) { rows.push(cur); cur = [w]; } else cur.push(w); }
     if (cur.length) rows.push(cur);
-    if (rows.length > 3) { fs = 54 * s; }
+    if (rows.length > 3) { fs = 52 * s; }
     g.font = `800 ${fs}px ${EN}`;
     // highlight range (char offsets of hl inside text)
     const hlStart = L.hl ? L.t.toLowerCase().indexOf(L.hl.toLowerCase()) : -1;
@@ -87,15 +88,16 @@ export class Overlay {
       }
       y += lineH;
     }
-    // Georgian
-    g.font = `700 ${34 * s}px ${KA}`; g.textAlign = 'center';
-    const kaRows = []; cur = [];
-    for (const w of L.ka.split(' ')) { const test = [...cur, w].join(' '); if (g.measureText(test).width > maxW * 0.95 && cur.length) { kaRows.push(cur.join(' ')); cur = [w]; } else cur.push(w); }
-    if (cur.length) kaRows.push(cur.join(' '));
-    y += 14 * s;
+    // Georgian: almost the same size as the English line
+    let kfs = fs * 0.86; g.font = `700 ${kfs}px ${KA}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const wrapKa = () => { const out = []; let c2 = []; for (const w of L.ka.split(' ')) { const test = [...c2, w].join(' '); if (g.measureText(test).width > maxW && c2.length) { out.push(c2.join(' ')); c2 = [w]; } else c2.push(w); } if (c2.length) out.push(c2.join(' ')); return out; };
+    let kaRows = wrapKa();
+    if (kaRows.length > 3) { kfs = fs * 0.74; g.font = `700 ${kfs}px ${KA}`; kaRows = wrapKa(); }
+    y += 10 * s;
     for (const kr of kaRows) {
-      g.lineWidth = 6 * s; g.strokeStyle = 'rgba(0,0,0,0.8)'; g.strokeText(kr, W / 2, y + 22 * s);
-      g.fillStyle = '#ffe9a8'; g.fillText(kr, W / 2, y + 22 * s); y += 46 * s;
+      const yy = y + kfs * 0.62;
+      g.lineJoin = 'round'; g.lineWidth = 8 * s; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(kr, W / 2, yy);
+      g.fillStyle = '#ffe9a8'; g.fillText(kr, W / 2, yy); y += kfs * 1.24;
     }
     g.restore();
   }
@@ -125,6 +127,11 @@ export class Overlay {
         x += ww;
       });
     });
+    // Georgian translation, nearly the same size
+    const ka = ['ის თავისი ცხოვრების', 'ყველაზე მნიშვნელოვან', 'გასაუბრებაზე იგვიანებდა...'];
+    const ky0 = 330 * s + 3 * fs * 1.14 + fs * 0.35, kfs = fs * 0.8, ka2 = ease((u - 1.1) / 0.35) * out;
+    if (ka2 > 0.01) { g.globalAlpha = ka2; g.textAlign = 'center'; g.font = `800 ${kfs}px ${KA}`;
+      ka.forEach((l, i) => { const yy = ky0 + i * kfs * 1.22 + (1 - ka2) * 20 * s; g.lineJoin = 'round'; g.lineWidth = 10 * s; g.strokeStyle = 'rgba(0,0,0,0.9)'; g.strokeText(l, W / 2, yy); g.fillStyle = '#ffe9a8'; g.fillText(l, W / 2, yy); }); }
     g.restore();
   }
 
@@ -146,12 +153,47 @@ export class Overlay {
     g.textAlign = 'right'; g.fillText(p.time || 'now', x + cw - 36 * s, y + 52 * s);
     g.textAlign = 'left'; g.fillStyle = '#111'; g.font = `800 ${44 * s}px ${EN}`; g.fillText(p.title, x + 134 * s, y + 102 * s);
     if (p.sub) { g.fillStyle = '#333'; g.font = `600 ${32 * s}px ${EN}`; g.fillText(p.sub, x + 134 * s, y + 146 * s); }
+    if (p.ka) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${40 * s}px ${KA}`; g.lineJoin = 'round'; g.lineWidth = 8 * s; g.strokeStyle = 'rgba(0,0,0,0.8)';
+      g.strokeText(p.ka, W / 2, y + ch + 44 * s); g.fillStyle = '#ffe9a8'; g.fillText(p.ka, W / 2, y + ch + 44 * s); }
     // big clock above
     if (p.clock) {
       const blink = (p.urgent && Math.floor(t * 4) % 2) ? '#ff5a4a' : '#ffffff';
       g.textAlign = 'center'; g.font = `800 ${120 * s}px ${EN}`; g.lineWidth = 10 * s; g.strokeStyle = 'rgba(0,0,0,0.6)';
-      g.strokeText(p.clock, W / 2, y + ch + 120 * s); g.fillStyle = blink; g.fillText(p.clock, W / 2, y + ch + 120 * s);
+      g.strokeText(p.clock, W / 2, y + ch + 160 * s); g.fillStyle = blink; g.fillText(p.clock, W / 2, y + ch + 160 * s);
     }
+    g.restore();
+  }
+
+  // ---------- useful phrases recap ----------
+  phrases(t, p) {
+    const g = this.g, s = this.s, W = this.W, H = this.H, u = t - p.t0;
+    const L = [
+      ['mess (something) up', 'გაფუჭება, ჩაფლავება'], ['You dropped something!', 'რაღაც დაგივარდათ!'], ['Wait up!', 'მოიცადეთ! დამელოდეთ!'],
+      ['I cannot thank you enough', 'არ ვიცი, როგორ გადაგიხადოთ მადლობა'], ['go to (quite some) trouble', 'ძალიან შეწუხება'], ["That's very decent of you", 'ეს ძალიან ღირსეულია თქვენი მხრიდან'],
+      ['Have a good one!', 'კარგად იყავით!'], ['Hold up', 'მოიცა'], ['This is awkward', 'უხერხულად გამოვიდა'],
+      ['in a hurry', 'აჩქარებული, ეჩქარება'], ['without expecting anything in return', 'სანაცვლოდ არაფრის მოლოდინის გარეშე'], ['make a first impression', 'პირველი შთაბეჭდილების მოხდენა'],
+    ];
+    const fin = ease(u / 0.5), fout = 1 - ease((u - (p.dur - 0.45)) / 0.45);
+    g.save(); g.globalAlpha = fin * fout;
+    g.fillStyle = 'rgba(6,8,14,0.72)'; g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const hy = 150 * s;
+    g.font = `900 ${62 * s}px ${EN}`; g.fillStyle = '#ffd23c'; g.fillText('USEFUL PHRASES', W / 2, hy);
+    g.font = `800 ${46 * s}px ${KA}`; g.fillStyle = '#ffe9a8'; g.fillText('სასარგებლო ფრაზები', W / 2, hy + 64 * s);
+    const top = hy + 130 * s, rowH = (H - top - 70 * s) / L.length;
+    L.forEach(([en, ka], i) => {
+      const a = backOut((u - 0.45 - i * 0.42) / 0.35); if (a <= 0.01) return;
+      const y = top + i * rowH; g.save(); g.globalAlpha = fin * fout * Math.min(1, a); g.translate((1 - Math.min(1, a)) * -60 * s, 0);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; rr(g, 46 * s, y + 4 * s, W - 92 * s, rowH - 10 * s, 20 * s); g.fill();
+      g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(92 * s, y + rowH / 2, 26 * s, 0, 7); g.fill();
+      g.fillStyle = '#111'; g.font = `900 ${30 * s}px ${EN}`; g.fillText(String(i + 1), 92 * s, y + rowH / 2 + 1 * s);
+      g.textAlign = 'left';
+      let efs = 50 * s; g.font = `800 ${efs}px ${EN}`; while (g.measureText(en).width > W - 220 * s) { efs -= 2 * s; g.font = `800 ${efs}px ${EN}`; }
+      g.fillStyle = '#ffffff'; g.fillText(en, 140 * s, y + rowH * 0.34);
+      let kfs = 42 * s; g.font = `700 ${kfs}px ${KA}`; while (g.measureText(ka).width > W - 220 * s) { kfs -= 2 * s; g.font = `700 ${kfs}px ${KA}`; }
+      g.fillStyle = '#ffe9a8'; g.fillText(ka, 140 * s, y + rowH * 0.72);
+      g.textAlign = 'center'; g.restore();
+    });
     g.restore();
   }
 
@@ -171,6 +213,7 @@ export class Overlay {
     g.globalAlpha = a1 * 0.8; g.font = `600 ${30 * s}px ${EN}`; g.fillStyle = '#f3c66b'; g.fillText('S E R I E S', W / 2, H * 0.455 + 20 * s);
     g.globalAlpha = a2; g.fillStyle = '#5fe3d0'; g.font = `800 ${56 * s}px ${EN}`; g.fillText('ALTO  ·  EP. 3', W / 2, H * 0.53);
     g.globalAlpha = a2 * 0.9; g.fillStyle = '#ffffff'; g.font = `600 ${34 * s}px ${EN}`; g.fillText('THE WALLET', W / 2, H * 0.57);
+    g.globalAlpha = a2 * 0.9; g.fillStyle = '#ffe9a8'; g.font = `700 ${32 * s}px ${KA}`; g.fillText('ალტო · ეპიზოდი 3 · საფულე', W / 2, H * 0.603);
     g.globalAlpha = a3; g.font = `800 ${46 * s}px ${EN}`; const vw = g.measureText('vocabulary.ge').width + 64 * s;
     g.fillStyle = 'rgba(255,210,60,0.95)'; rr(g, W / 2 - vw / 2, H * 0.66 - 38 * s, vw, 76 * s, 38 * s); g.fill();
     g.fillStyle = '#111'; g.fillText('vocabulary.ge', W / 2, H * 0.66 + 2 * s);
