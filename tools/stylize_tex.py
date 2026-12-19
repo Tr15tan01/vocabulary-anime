@@ -22,7 +22,9 @@ out = {}
 for f in sorted(glob.glob('assets/rb/*/*_body_color.jpg')):
     av = f.split('/')[2]; a = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
     kw = {'Business_Female_01': dict(v0=0.2, s1=0.8), 'Female_Adult_05': dict(h0=12)}.get(av, {})
-    m = skin_mask(a, **kw); a = to_white(a, m)
+    m = skin_mask(a, **kw)
+    if av == 'Male_Adult_10': a = recolor(a, m, (0.94, 0.79, 0.68), 0.6)   # Alto keeps warm skin (animated-feature look)
+    else: a = to_white(a, m)
     h, s, v = hsv(a)
     if av == 'Male_Adult_10':     # red hoodie -> green hoodie
         red = ((h < 15) | (h > 340)) * ss(0.35, 0.5, s) * ss(0.15, 0.25, v)

@@ -1,6 +1,10 @@
 // "3D toy stickman" look: big white vinyl head with a drawn, animated face (eyes, lids, brows, lip-sync mouth),
 // stylised hair / hood, white neck + white glove hands (body texture), slim limbs. Attached to Rocketbox bones.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as ALTO from './altoHead.js';
+import { skinMat, skullGeo, deformGeo, buildEyes, buildFeatures, buildHair, buildEarbuds } from './altoHead.js';
+import * as BOSS from './bossHead.js';
 
 const R = 0.2;                         // head radius (m)
 const HEAD_COL = 0xe2ded6;            // soft off-white: pure white + sun blooms into a glow (user: NO white glow on faces)
@@ -23,7 +27,10 @@ function stdMat(c, r = 0.7, extra = {}) { return new THREE.MeshStandardMaterial(
 // (phi around the opening axis: 90deg = top of the head, 270deg = under the chin; j: 0 at the rim -> 1 at the back)
 const HO = new THREE.Vector3(0, -Math.sin(0.12), Math.cos(0.12));                 // opening axis (face, tilted down)
 const HE1 = new THREE.Vector3(1, 0, 0), HE2 = new THREE.Vector3().crossVectors(HO, HE1).negate().normalize();
-function hoodAlpha(phi) { const s = Math.sin(phi); return 1.06 - 0.14 * Math.max(0, s) + 0.75 * Math.pow(Math.max(0, -s), 1.6); }
+const HOODCFG = { side: 1.04, top: 0.56, r: 1.12, bot: 0.75, c: [0, 0, 0], s: [1, 1, 1], hem: 0.0105 };
+// Alto's roomy hood around the big mop of hair (owner reference): rim above the hair, loose at the face sides, tucked into the collar
+export const PIX_HOOD = { side: 1.18, top: -0.02, r: 1.4, bot: 0.25, c: [0, 0.045, -0.02], s: [1, 1, 0.9], hem: 0.016, ds: Math.PI / 2 };
+function hoodAlpha(phi) { const s = Math.sin(phi); return HOODCFG.side - HOODCFG.top * Math.pow(Math.max(0, s), 1.2) + HOODCFG.bot * Math.pow(Math.max(0, -s), 1.6); }   // top of the rim low on the forehead
 function hoodPoint(phi, j, r, out = new THREE.Vector3()) {
   const a = hoodAlpha(phi), th = a + j * (Math.PI - a) * 0.985;
   const d = HO.clone().multiplyScalar(Math.cos(th)).addScaledVector(HE1, Math.sin(th) * Math.cos(phi)).addScaledVector(HE2, Math.sin(th) * Math.sin(phi));
@@ -33,16 +40,16 @@ function hoodPoint(phi, j, r, out = new THREE.Vector3()) {
   // fabric folds: low-frequency rumples + creases radiating back from the lower rim
   rr += 0.0045 * (Math.sin(9.0 * d.x + 4.0 * d.y + 1.3) + Math.sin(7.0 * d.z - 6.0 * d.y)) * (0.4 + 0.6 * j);
   rr += 0.006 * Math.sin(phi * 11 + j * 2.0) * Math.max(0, -d.y) * (1 - j);
-  out.copy(d).multiplyScalar(rr);
+  out.copy(d).multiplyScalar(rr); out.x *= HOODCFG.s[0]; out.y *= HOODCFG.s[1]; out.z *= HOODCFG.s[2];
   // lower part drapes down the neck and onto the upper back / shoulders
   const k = Math.min(1, Math.max(0, (-d.y - 0.2) / 0.8));
   if (k > 0) {
     const back = Math.min(1, Math.max(0, -d.z * 1.6 + 0.15)), front = 1 - back;
-    out.x *= 1 + 0.16 * k * back - 0.12 * k * front; out.z *= 1 + 0.42 * k * back - 0.25 * k * front;
-    out.y -= (0.03 + 0.14 * back) * k * k;
+    out.x *= 1 + 0.08 * k * back - 0.12 * k * front; out.z *= 1 + 0.2 * k * back - 0.25 * k * front;
+    out.y -= (0.03 + 0.09 * back) * k * k;
   }
   out.z += 0.012 * Math.pow(1 - j, 4);                                                           // rim sits a bit forward
-  return out;
+  return out.add(new THREE.Vector3(...HOODCFG.c));
 }
 function hoodGeo(r, NI = 120, NJ = 44) {
   const pos = [], uv = [], idx = [], p = new THREE.Vector3();
@@ -65,7 +72,7 @@ function knitTex() {           // fine fleece/knit bump + slight colour variatio
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); _knit = t; return t;
 }
 function buildHood(g, col) {
-  const R1 = R * 1.12, bump = knitTex();
+  const R1 = R * HOODCFG.r, bump = knitTex();
   const fab = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.93, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x5f8f5a), bumpMap: bump, bumpScale: 0.6, side: THREE.FrontSide });
   const lin = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.62), roughness: 0.97, bumpMap: bump, bumpScale: 0.4, side: THREE.BackSide });
   const outer = mesh(hoodGeo(R1), fab); g.add(outer);
@@ -73,7 +80,7 @@ function buildHood(g, col) {
   // rolled hem along the face opening (thickness of the fabric)
   const hemC = curveAlong(u => { const phi = u * Math.PI * 2; const a = hoodPoint(phi, 0, R1), b = hoodPoint(phi, 0, R1 * 0.955); return a.add(b).multiplyScalar(0.5); }, 140);
   hemC.closed = true;
-  g.add(mesh(new THREE.TubeGeometry(hemC, 240, 0.0105, 10, true), fab));
+  g.add(mesh(new THREE.TubeGeometry(hemC, 240, HOODCFG.hem, 10, true), fab));
   // stitched hem line + two centre-panel seams over the top
   const seamM = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.72), roughness: 0.9 });
   g.add(mesh(new THREE.TubeGeometry(curveAlong(u => hoodPoint(u * Math.PI * 2, 0.07, R1 * 1.004), 140), 240, 0.0022, 5, true), seamM, false));
@@ -82,7 +89,7 @@ function buildHood(g, col) {
   const cord = new THREE.MeshStandardMaterial({ color: 0xe9e5db, roughness: 0.85 });
   const metal = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.9, roughness: 0.3 });
   for (const s of [-1, 1]) {
-    const phi = Math.PI * 1.5 + s * 0.62; const e = hoodPoint(phi, 0.02, R1 * 1.01);
+    const phi = HOODCFG.ds !== undefined ? HOODCFG.ds - s * 0.55 : Math.PI * 1.5 + s * 0.62; const e = hoodPoint(phi, 0.02, R1 * 1.01);
     const ring = mesh(new THREE.TorusGeometry(0.008, 0.0028, 8, 16), metal, false); ring.position.copy(e); ring.lookAt(e.clone().multiplyScalar(2)); g.add(ring);
     const pts = [e.clone(), e.clone().add(new THREE.Vector3(-s * 0.012, -0.05, 0.03)), e.clone().add(new THREE.Vector3(-s * 0.018, -0.13, 0.05)), e.clone().add(new THREE.Vector3(-s * 0.014 + s * 0.006, -0.22, 0.055))];
     const cc = new THREE.CatmullRomCurve3(pts); g.add(mesh(new THREE.TubeGeometry(cc, 30, 0.0042, 6), cord));
@@ -99,11 +106,32 @@ function spikes(g, mat, n, seed, { y = 0.1, spread = 1.2, len = 0.11, rad = 0.03
     g.add(c);
   }
 }
+// thick spiky fringe: solid black hair cap under the hood + two layers of strands hanging over the forehead down to the brows
+function fringe(g, mat) {
+  const cap = mesh(new THREE.SphereGeometry(R * 1.025, 48, 24, 0, Math.PI * 2, 0, 1.2), mat); cap.scale.set(1, 1.07, 0.96); g.add(cap);
+  const onHead = (az, el, r) => new THREE.Vector3(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r * 1.07, Math.cos(az) * Math.cos(el) * r * 0.96);
+  const Y = new THREE.Vector3(0, 1, 0);
+  const layers = [[9, 0.52, 0.31, 0.052, 1.08], [7, 0.6, 0.36, 0.045, 0.82]];   // count, base elevation, tip elevation, radius, az spread
+  layers.forEach(([n, e0, e1, rad, spread], li) => {
+    for (let i = 0; i < n; i++) {
+      const az = -spread + 2 * spread * (i + 0.5 * li + 0.25) / n + (rnd(i * 7 + li * 31) - 0.5) * 0.08;
+      const sweep = (rnd(i * 13 + li) - 0.5) * 0.22 + az * 0.12;
+      const tipEl = e1 - 0.05 * rnd(i * 3 + li * 17) - 0.04 * Math.cos(az * 1.3);
+      const b = onHead(az, e0, R * 1.03), t = onHead(az + sweep, tipEl, R * 1.012);
+      const d = t.clone().sub(b), h = d.length();
+      const cg = new THREE.ConeGeometry(rad * (0.85 + 0.35 * rnd(i * 5 + li * 3)), h, 7); cg.translate(0, h / 2, 0);
+      const c = mesh(cg, mat); c.position.copy(b); c.quaternion.setFromUnitVectors(Y, d.normalize());
+      c.scale.set(1, 1, 0.7);   // flattened strands lying on the forehead
+      g.add(c);
+    }
+  });
+}
+
 const HAIR = {
   alto(g, o) {   // green hood up (real fabric hood) + black spiky fringe + white wired earbuds
     buildHood(g, o.hood || 0x3f6c3c);
-    const hair = stdMat(0x121214, 0.55);
-    spikes(g, hair, 7, 3, { y: R * 0.62, spread: 1.5, len: 0.12, rad: 0.04, tilt: 2.25, ring: R * 0.86 });
+    const hair = stdMat(0x141416, 0.82);
+    fringe(g, hair);
     // earbuds
     const ear = stdMat(0xf7f7f7, 0.3);
     for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(0.017, 12, 10), ear); e.position.set(s * R * 0.99, -0.03, 0.035); g.add(e); g.userData['bud' + s] = e; }
@@ -212,23 +240,33 @@ export function stylize(ch, cfg = {}) {
   // hide realistic head + hair
   ch.mats.skin.visible = false; ch.mats.hair.visible = false;
   const head = new THREE.Group(); attach(ch, 'Bip01_Head', head, cfg.up ?? 0.14, cfg.fwd ?? 0.015);
-  const skull = mesh(new THREE.SphereGeometry(R, 48, 32), headMat); skull.scale.set(1, 1.07, 0.96); head.add(skull);
+  const pix = !!cfg.pixar;   // Alto: animated-feature face (skin, 3D eyes, nose, brows, layered hair)
+  const bh = !!cfg.bossHead, mod = pix ? ALTO : bh ? BOSS : null;   // businessman: sculpted vinyl head from the owner's reference
+  const skull = pix ? mesh(skullGeo(), skinMat) : bh ? mesh(BOSS.skullGeo(), BOSS.headMat) : mesh(new THREE.SphereGeometry(R, 48, 32), headMat); if (!mod) skull.scale.set(1, 1.07, 0.96); head.add(skull);
   // face decal
   const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; const g = cv.getContext('2d');
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const fm = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6, envMapIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
-  const face = new THREE.Mesh(new THREE.SphereGeometry(R * 1.003, 40, 24, Math.PI / 2 - PHI_W / 2, PHI_W, TH0, TH_L), fm);
-  face.scale.copy(skull.scale); face.renderOrder = 2; head.add(face);
-  (HAIR[cfg.hair || 'short'] || HAIR.short)(head, cfg);
+  const fg = new THREE.SphereGeometry(R * 1.003, mod ? 150 : 40, mod ? 110 : 24, Math.PI / 2 - PHI_W / 2, PHI_W, TH0, TH_L);
+  const face = new THREE.Mesh(mod ? mod.deformGeo(fg) : fg, fm);
+  if (!mod) face.scale.copy(skull.scale); face.renderOrder = 2; head.add(face);
+  let rig = null;
+  if (pix) {
+    const H0 = { ...HOODCFG }; Object.assign(HOODCFG, PIX_HOOD); buildHood(head, cfg.hood || 0x3f6c3c); Object.assign(HOODCFG, H0);
+    buildHair(head, mergeGeometries); buildEarbuds(head); rig = { eyes: buildEyes(head), ...buildFeatures(head) };
+  } else if (bh) {
+    BOSS.buildHair(head, mergeGeometries); rig = { eyes: BOSS.buildEyes(head), ...BOSS.buildFeatures(head, mergeGeometries) };
+  } else (HAIR[cfg.hair || 'short'] || HAIR.short)(head, cfg);
   // neck
   const neck = new THREE.Group(); attach(ch, 'Bip01_Neck', neck, 0.03, 0.0);
-  const nk = mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.16, 16), headMat); nk.position.y = 0.02; neck.add(nk);
+  const nk = mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.16, 16), pix ? skinMat : headMat); nk.position.y = 0.02; neck.add(nk);
+  if (pix) { const cord = mesh(new THREE.TorusGeometry(0.052, 0.0028, 6, 32), new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 0.6 })); cord.rotation.x = Math.PI / 2 - 0.35; cord.position.set(0, -0.045, 0.008); neck.add(cord); }
   // slim limbs ("stickman" proportions) — cross-section scale only, keep bone lengths
   const thin = cfg.thin ?? 0.82;
   for (const n of ['Bip01_L_UpperArm', 'Bip01_R_UpperArm', 'Bip01_L_Thigh', 'Bip01_R_Thigh']) { const b = ch.bones[n]; if (b) b.userData.thin = thin; }
   const base = { lid: cfg.lid ?? 0.3, browCol: cfg.browCol, browW: cfg.browW, moustache: cfg.moustache, wrinkles: cfg.wrinkles, smirk: cfg.smirk || 0, smile: cfg.smile || 0 };
-  ch.sty = { head, face, g, tex, base, cfg, last: '' };
-  drawFace(g, base); tex.needsUpdate = true;
+  ch.sty = { head, face, g, tex, base, cfg, last: '', rig, mod };
+  if (rig) { mod.updateRig(rig, base); mod.drawMouth(g, base, FW, FH); } else drawFace(g, base); tex.needsUpdate = true;
   return ch;
 }
 
@@ -246,9 +284,10 @@ export function styFace(ch, t, f = {}) {
     smile: Math.max(S.base.smile, f.smile || 0), sad: f.sad || 0, frown: f.frown || 0, brows: f.brows || 0, browsOut: f.browsOut || 0,
     wide: f.wide || 0, squint: f.squint || 0, lookX: f.lookX || 0, lookY: f.lookY || 0, smirk: S.base.smirk * (1 - open) };
   if (st.wide > 0) st.lid = Math.max(0, st.lid - st.wide * 0.6);
-  const key = JSON.stringify(st, (kk, x) => typeof x === 'number' ? Math.round(x * 40) / 40 : x);
+  if (S.rig) S.mod.updateRig(S.rig, st);
+  const key = JSON.stringify(S.rig ? { o: st.open, mw: st.mw, r: st.round, s: st.smile, sd: st.sad, sm: st.smirk } : st, (kk, x) => typeof x === 'number' ? Math.round(x * 40) / 40 : x);
   if (key === S.last) return; S.last = key;
-  drawFace(S.g, st); S.tex.needsUpdate = true;
+  if (S.rig) S.mod.drawMouth(S.g, st, FW, FH); else drawFace(S.g, st); S.tex.needsUpdate = true;
 }
 
 // apply slim limbs after the mixer pose (scale is not animated by the clips, but mixer resets it each update)
