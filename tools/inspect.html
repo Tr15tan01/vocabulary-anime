@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0;background:#888">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+const q=new URLSearchParams(location.search);
+const W=600,H=800;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;
+const s=new THREE.Scene();s.background=new THREE.Color(0x999999);
+const env=await new RGBELoader().loadAsync('/assets/hdri/spruit_sunrise_1k.hdr');env.mapping=THREE.EquirectangularReflectionMapping;s.environment=env;
+const d=new THREE.DirectionalLight(0xffffff,2);d.position.set(2,3,4);s.add(d);
+const g=await new GLTFLoader().loadAsync('/assets/models/'+q.get('m'));
+const o=g.scene;s.add(o);
+const box=new THREE.Box3().setFromObject(o);const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
+const info={size:sz.toArray().map(v=>+v.toFixed(2)),anims:g.animations.map(a=>a.name+':'+a.duration.toFixed(1)),bones:[],morph:{},mats:[]};
+o.traverse(n=>{if(n.isBone)info.bones.push(n.name);if(n.isMesh){info.mats.push(n.name+'|'+n.material.name);if(n.morphTargetDictionary)info.morph[n.name]=Object.keys(n.morphTargetDictionary).length+':'+Object.keys(n.morphTargetDictionary).slice(0,80).join(',');}});
+const cam=new THREE.PerspectiveCamera(30,W/H,0.01,100);
+const face=q.get('face');
+if(face){cam.position.set(c.x,box.max.y-sz.y*0.07,c.z+0.8);cam.lookAt(c.x,box.max.y-sz.y*0.07,c.z);}else{cam.position.set(c.x,c.y,c.z+sz.y*2.2);cam.lookAt(c);}
+r.render(s,cam);window.INFO=info;window.DONE=true;
+</script></body></html>

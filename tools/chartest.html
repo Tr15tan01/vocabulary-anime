@@ -1,0 +1,33 @@
+<!doctype html><html><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+import {Character,loadClip,measureSpeed} from '/src/character.js';
+const W=1080,H=960;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+const s=new THREE.Scene();
+const env=await new RGBELoader().loadAsync('/assets/hdri/spruit_sunrise_1k.hdr');env.mapping=THREE.EquirectangularReflectionMapping;s.environment=env;s.background=env;s.environmentIntensity=0.6;
+const d=new THREE.DirectionalLight(0xffd2a0,3.2);d.position.set(-3,2.5,4);d.castShadow=true;s.add(d);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x888888}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;s.add(g);
+const t0=performance.now();
+const alto=await Character.create('Male_Adult_10',{facial:true,bodyTex:'m024_body_color_alto.jpg'});
+const boss=await Character.create('Business_Male_03',{facial:true,headTex:'m020_head_color_boss.jpg'});
+const rec=await Character.create('Business_Female_01',{facial:true});
+const ped=await Character.create('Male_Adult_01',{});
+const idle=await loadClip('m_idle_breathe_01'), fidle=await loadClip('f_idle_breathe_01'), walk=await loadClip('m_walk_neutral_01'), run=await loadClip('m_run_fast_01');
+const info={load:performance.now()-t0};
+[alto,boss,rec,ped].forEach((c,i)=>{s.add(c.root);c.root.position.x=(i-1.5)*0.9;});
+info.walkSpeed=measureSpeed(ped,walk);info.runSpeed=measureSpeed(ped,run);
+alto.pose([{clip:idle,time:1,weight:1}]);boss.pose([{clip:idle,time:2,weight:1}]);rec.pose([{clip:fidle,time:1,weight:1}]);ped.pose([{clip:walk,time:.3,weight:1}]);
+alto.faceAnim(1,{smile:0.6});boss.faceAnim(1,{vis:{aa:0.7}});
+const ax=new URLSearchParams(location.search).get("ax");
+if(ax){ [alto,boss,rec,ped].forEach((c,i)=>{ const e=[0,0,0]; e[i%3]=0.6; if(i===3)e[0]=-0.6; c.bonesAdd(0,{breath:0,bones:{[ax]:e}}); }); }
+const cam=new THREE.PerspectiveCamera(30,W/H,0.05,200);
+const q=new URLSearchParams(location.search);
+if(q.get('face')){cam.position.set(-0.9,1.62,1.3);cam.lookAt(-0.45,1.6,0);cam.fov=20;cam.updateProjectionMatrix();}else{cam.position.set(0,1.0,5.5);cam.lookAt(0,0.9,0);}
+const t1=performance.now();r.render(s,cam);info.render=performance.now()-t1;
+const t2=performance.now();r.render(s,cam);info.render2=performance.now()-t2;
+window.INFO=info;window.DONE=true;
+</script></body></html>

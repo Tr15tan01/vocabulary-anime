@@ -1,0 +1,29 @@
+<!doctype html><html><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+const q=new URLSearchParams(location.search);const W=540,H=960;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;r.shadowMap.enabled=true;
+const s=new THREE.Scene();s.background=new THREE.Color(0x8899aa);
+const env=await new RGBELoader().loadAsync('/assets/hdri/spruit_sunrise_1k.hdr');env.mapping=THREE.EquirectangularReflectionMapping;s.environment=env;
+const d=new THREE.DirectionalLight(0xffeedd,2.5);d.position.set(2,3,4);s.add(d);
+const name=q.get('m');const dir='/assets/rb/'+name+'/';
+const man=new THREE.LoadingManager();man.setURLModifier(u=>{if(u.endsWith('.tga')){const b=u.split(/[\\/]/).pop().replace('.tga','');return dir+b+(b.includes('opacity')?'.png':'.jpg');}return u;});
+const t0=performance.now();
+const o=await new FBXLoader(man).loadAsync(dir+name+(q.get('f')?'_facial':'')+'.fbx');
+const info={anims:o.animations.map(a=>a.name),bones:[],morph:{},mats:[],t:performance.now()-t0};
+o.traverse(n=>{if(n.isBone)info.bones.push(n.name);if(n.isMesh){const ms=Array.isArray(n.material)?n.material:[n.material];info.mats.push(n.name+'|'+ms.map(m=>m.type+':'+m.name+':'+(m.map?m.map.name||'map':'')+':'+(m.alphaMap?'A':'')+(m.transparent?'T':'')).join(','));if(n.morphTargetDictionary)info.morph[n.name]=Object.keys(n.morphTargetDictionary).join(',');}});
+s.add(o);o.scale.setScalar(0.01);
+let mixer;
+if(q.get('a')){const a=await new FBXLoader().loadAsync('/assets/rb/anim/'+q.get('a')+'.fbx');info.anim=a.animations.map(c=>c.name+':'+c.duration.toFixed(2)+':'+c.tracks.length+':'+c.tracks.slice(0,3).map(t=>t.name).join('|'));
+ mixer=new THREE.AnimationMixer(o);mixer.clipAction(a.animations[0]).play();mixer.update(+q.get('at')||0.5);}
+o.updateMatrixWorld(true);
+const box=new THREE.Box3().setFromObject(o);const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());info.size=sz.toArray();
+const cam=new THREE.PerspectiveCamera(30,W/H,0.01,100);
+if(q.get('face')){cam.position.set(c.x,box.max.y-0.13,c.z+0.9);cam.lookAt(c.x,box.max.y-0.13,c.z);}else{cam.position.set(c.x+1.5,c.y,c.z+4.5);cam.lookAt(c);}
+const t1=performance.now();r.render(s,cam);info.render=performance.now()-t1;
+window.INFO=info;window.DONE=true;
+</script></body></html>

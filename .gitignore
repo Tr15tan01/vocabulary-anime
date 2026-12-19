@@ -1,0 +1,9 @@
+node_modules/
+out/
+logs/
+apt.log
+assets/
+audio/*.wav
+audio/music/*.wav
+audio/_cache/
+*.tmp
