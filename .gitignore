@@ -7,3 +7,4 @@ audio/*.wav
 audio/music/*.wav
 audio/_cache/
 *.tmp
+__pycache__/

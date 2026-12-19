@@ -7,41 +7,41 @@
  {
   "name": "lofi1",
   "start": 2.8,
-  "end": 14.1
+  "end": 16.425
  },
  {
   "name": "chase",
-  "start": 14.1,
-  "end": 20.6
+  "start": 16.425,
+  "end": 22.925
  },
  {
   "name": "plaza",
-  "start": 20.6,
-  "end": 41.8
+  "start": 22.925,
+  "end": 49.446
  },
  {
   "name": "hq",
-  "start": 41.8,
-  "end": 50.5
+  "start": 49.446,
+  "end": 59.192
  },
  {
   "name": "reveal",
-  "start": 50.5,
-  "end": 52.65
+  "start": 59.192,
+  "end": 61.342
  },
  {
   "name": "awk",
-  "start": 53.65,
-  "end": 65.4
+  "start": 62.342,
+  "end": 78.081
  },
  {
   "name": "emo",
-  "start": 65.4,
-  "end": 106.9
+  "start": 78.081,
+  "end": 122.04
  },
  {
   "name": "end",
-  "start": 106.9,
-  "end": 123.0
+  "start": 122.04,
+  "end": 149.713
  }
 ]
