@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import * as T from './textures.js';
-import { buildTown, streetTrees, lampsAndHydrants, landscape } from './town.js';
+import { buildTown, streetTrees, lampsAndHydrants, landscape, hqPlaza } from './town.js';
 
 export const SUN_DIR = new THREE.Vector3(0.52, 0.66, -0.54).normalize(); // bright late-morning sun, ahead-left down the avenue (+X)
 export const CROSS_X = 59, CROSS_HALF = 7;   // cross street centre / half width
@@ -78,8 +78,11 @@ export function buildStreet(scene) {
   const dash = new THREE.PlaneGeometry(3, 0.15);
   for (let x = -230; x < 350; x += 9) {
     if (Math.abs(x - CROSS_X) < CROSS_HALF + 4) continue;
-    for (const z of [3.6, -3.6]) { const m = new THREE.Mesh(dash, white); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.01, z); W.add(m); }
+    for (const z of [3.2, -3.2]) { const m = new THREE.Mesh(dash, white); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.01, z); W.add(m); }
   }
+  // parking lane: solid edge line + bay ticks every 6 m
+  for (const [a, b] of segs) for (const z of [5.95, -5.95]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a - 4, 0.12), white); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.011, z); W.add(m);
+    for (let x = a + 3; x < b - 3; x += 6) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 1.6), white); t.rotation.x = -Math.PI / 2; t.position.set(x, 0.011, z + Math.sign(z) * 0.8); W.add(t); } }
   for (const [a, b] of segs) for (const z of [7.6, -7.6]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a - 4, 0.16), white); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.011, z); W.add(m); }
   for (const [a, b] of segs) for (const z of [0.12, -0.12]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a - 8, 0.1), yellow); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.011, z); W.add(m); }
   // crosswalks (zebra) across the cross street at the north & south sidewalks, and across the avenue
@@ -126,6 +129,7 @@ export function buildStreet(scene) {
     towers.push(g); return g;
   };
   buildTown(W, { CROSS_X, CROSS_HALF, PLAZA_X, HQ });
+  hqPlaza(W, HQ, T.pavers());
 
   // ---------- plaza building (modern, low, glass + white fins) ----------
   const plaza = new THREE.Group(); plaza.position.set(PLAZA_X, 0, 24); W.add(plaza);

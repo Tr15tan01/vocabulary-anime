@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 
 const R = 0.2;                         // head radius (m)
-const HEAD_COL = 0xf2f0eb;
-const headMat = new THREE.MeshPhysicalMaterial({ color: HEAD_COL, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: new THREE.Color(0xffffff) });
+const HEAD_COL = 0xe2ded6;            // soft off-white: pure white + sun blooms into a glow (user: NO white glow on faces)
+const headMat = new THREE.MeshPhysicalMaterial({ color: HEAD_COL, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.6, envMapIntensity: 0.6 });
 const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 function attach(ch, boneName, group, upOff, fwdOff = 0) {
@@ -19,18 +19,75 @@ function mesh(geo, mat, cast = true) { const m = new THREE.Mesh(geo, mat); m.cas
 function stdMat(c, r = 0.7, extra = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, ...extra }); }
 
 // ---------- hair / headwear builders (head-local, metres, face looks +Z, head centre at origin) ----------
-// sphere with an elliptical face opening (hood)
-function hoodGeo(r) {
-  const src = new THREE.SphereGeometry(r, 64, 40).toNonIndexed(); const P = src.attributes.position, N = src.attributes.normal, keep = [], kn = [];
-  const c = new THREE.Vector3();
-  for (let i = 0; i < P.count; i += 3) {
-    c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(new THREE.Vector3().fromBufferAttribute(P, i + k)); c.normalize();
-    const ax = Math.atan2(c.x, c.z), ay = Math.asin(c.y);
-    const open = (ax / 0.98) ** 2 + ((ay + 0.12) / 0.92) ** 2 < 1 || c.y < -0.8 || (c.y < -0.45 && c.z > -0.2);
-    if (open) continue;
-    for (let k = 0; k < 3; k++) { keep.push(P.getX(i + k), P.getY(i + k), P.getZ(i + k)); kn.push(N.getX(i + k), N.getY(i + k), N.getZ(i + k)); }
+// ---------- realistic hood: parametric fabric shell around a face opening, draped onto the shoulders ----------
+// (phi around the opening axis: 90deg = top of the head, 270deg = under the chin; j: 0 at the rim -> 1 at the back)
+const HO = new THREE.Vector3(0, -Math.sin(0.12), Math.cos(0.12));                 // opening axis (face, tilted down)
+const HE1 = new THREE.Vector3(1, 0, 0), HE2 = new THREE.Vector3().crossVectors(HO, HE1).negate().normalize();
+function hoodAlpha(phi) { const s = Math.sin(phi); return 1.06 - 0.14 * Math.max(0, s) + 0.75 * Math.pow(Math.max(0, -s), 1.6); }
+function hoodPoint(phi, j, r, out = new THREE.Vector3()) {
+  const a = hoodAlpha(phi), th = a + j * (Math.PI - a) * 0.985;
+  const d = HO.clone().multiplyScalar(Math.cos(th)).addScaledVector(HE1, Math.sin(th) * Math.cos(phi)).addScaledVector(HE2, Math.sin(th) * Math.sin(phi));
+  let rr = r;
+  rr *= 1 + 0.09 * Math.pow(Math.max(0, d.dot(new THREE.Vector3(0, 0.45, -0.89))), 3);          // soft point at the back
+  rr *= 1 + 0.05 * Math.pow(1 - j, 6);                                                          // loose rim stands off the face
+  // fabric folds: low-frequency rumples + creases radiating back from the lower rim
+  rr += 0.0045 * (Math.sin(9.0 * d.x + 4.0 * d.y + 1.3) + Math.sin(7.0 * d.z - 6.0 * d.y)) * (0.4 + 0.6 * j);
+  rr += 0.006 * Math.sin(phi * 11 + j * 2.0) * Math.max(0, -d.y) * (1 - j);
+  out.copy(d).multiplyScalar(rr);
+  // lower part drapes down the neck and onto the upper back / shoulders
+  const k = Math.min(1, Math.max(0, (-d.y - 0.2) / 0.8));
+  if (k > 0) {
+    const back = Math.min(1, Math.max(0, -d.z * 1.6 + 0.15)), front = 1 - back;
+    out.x *= 1 + 0.16 * k * back - 0.12 * k * front; out.z *= 1 + 0.42 * k * back - 0.25 * k * front;
+    out.y -= (0.03 + 0.14 * back) * k * k;
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3)); return g;
+  out.z += 0.012 * Math.pow(1 - j, 4);                                                           // rim sits a bit forward
+  return out;
+}
+function hoodGeo(r, NI = 120, NJ = 44) {
+  const pos = [], uv = [], idx = [], p = new THREE.Vector3();
+  for (let j = 0; j <= NJ; j++) for (let i = 0; i <= NI; i++) {
+    const phi = i / NI * Math.PI * 2; hoodPoint(phi, j / NJ, r, p); pos.push(p.x, p.y, p.z); uv.push(i / NI * 6, j / NJ * 3);
+  }
+  const W = NI + 1;
+  for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function curveAlong(fn, n) { const pts = []; for (let i = 0; i <= n; i++) pts.push(fn(i / n)); return new THREE.CatmullRomCurve3(pts); }
+let _knit = null;
+function knitTex() {           // fine fleece/knit bump + slight colour variation
+  if (_knit) return _knit;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 4) for (let x = 0; x < 256; x += 3) { const v = 110 + ((x * 7 + y * 13) % 17) * 3 + Math.random() * 30; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y + ((x / 3) % 2) * 2, 2, 3); }
+  for (let k = 0; k < 900; k++) { const v = 90 + Math.random() * 90; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); _knit = t; return t;
+}
+function buildHood(g, col) {
+  const R1 = R * 1.12, bump = knitTex();
+  const fab = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.93, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x5f8f5a), bumpMap: bump, bumpScale: 0.6, side: THREE.FrontSide });
+  const lin = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.62), roughness: 0.97, bumpMap: bump, bumpScale: 0.4, side: THREE.BackSide });
+  const outer = mesh(hoodGeo(R1), fab); g.add(outer);
+  const inner = mesh(hoodGeo(R1 * 0.955), lin, false); g.add(inner);
+  // rolled hem along the face opening (thickness of the fabric)
+  const hemC = curveAlong(u => { const phi = u * Math.PI * 2; const a = hoodPoint(phi, 0, R1), b = hoodPoint(phi, 0, R1 * 0.955); return a.add(b).multiplyScalar(0.5); }, 140);
+  hemC.closed = true;
+  g.add(mesh(new THREE.TubeGeometry(hemC, 240, 0.0105, 10, true), fab));
+  // stitched hem line + two centre-panel seams over the top
+  const seamM = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.72), roughness: 0.9 });
+  g.add(mesh(new THREE.TubeGeometry(curveAlong(u => hoodPoint(u * Math.PI * 2, 0.07, R1 * 1.004), 140), 240, 0.0022, 5, true), seamM, false));
+  for (const off of [-0.16, 0.16]) g.add(mesh(new THREE.TubeGeometry(curveAlong(u => hoodPoint(Math.PI / 2 + off * (1 - u * 0.5), 0.02 + u * 0.95, R1 * 1.006), 40), 60, 0.0026, 5), seamM, false));
+  // drawstrings with metal eyelets and aglets, hanging from the lower rim
+  const cord = new THREE.MeshStandardMaterial({ color: 0xe9e5db, roughness: 0.85 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.9, roughness: 0.3 });
+  for (const s of [-1, 1]) {
+    const phi = Math.PI * 1.5 + s * 0.62; const e = hoodPoint(phi, 0.02, R1 * 1.01);
+    const ring = mesh(new THREE.TorusGeometry(0.008, 0.0028, 8, 16), metal, false); ring.position.copy(e); ring.lookAt(e.clone().multiplyScalar(2)); g.add(ring);
+    const pts = [e.clone(), e.clone().add(new THREE.Vector3(-s * 0.012, -0.05, 0.03)), e.clone().add(new THREE.Vector3(-s * 0.018, -0.13, 0.05)), e.clone().add(new THREE.Vector3(-s * 0.014 + s * 0.006, -0.22, 0.055))];
+    const cc = new THREE.CatmullRomCurve3(pts); g.add(mesh(new THREE.TubeGeometry(cc, 30, 0.0042, 6), cord));
+    const ag = mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.026, 8), metal); const end = pts[3]; ag.position.copy(end).add(new THREE.Vector3(0, -0.012, 0)); g.add(ag);
+  }
 }
 function capGeo(r, t0, t1, p0 = 0, pl = Math.PI * 2) { return new THREE.SphereGeometry(r, 40, 20, p0, pl, t0, t1); }
 function spikes(g, mat, n, seed, { y = 0.1, spread = 1.2, len = 0.11, rad = 0.035, tilt = 1.9, z = 0.1, ring = R * 0.98 } = {}) {
@@ -43,11 +100,8 @@ function spikes(g, mat, n, seed, { y = 0.1, spread = 1.2, len = 0.11, rad = 0.03
   }
 }
 const HAIR = {
-  alto(g, o) {   // green hood up + black spiky fringe + white wired earbuds
-    const hood = stdMat(o.hood || 0x3d6a3a, 0.85, { side: THREE.DoubleSide });
-    for (const [r, c] of [[R * 1.15, hood], [R * 1.07, stdMat(0x2c4f2a, 0.9, { side: THREE.DoubleSide })]]) {
-      const m = mesh(hoodGeo(r), c); m.position.set(0, 0.01, -0.02); m.scale.set(1.0, 1.04, 1.04); g.add(m);
-    }
+  alto(g, o) {   // green hood up (real fabric hood) + black spiky fringe + white wired earbuds
+    buildHood(g, o.hood || 0x3f6c3c);
     const hair = stdMat(0x121214, 0.55);
     spikes(g, hair, 7, 3, { y: R * 0.62, spread: 1.5, len: 0.12, rad: 0.04, tilt: 2.25, ring: R * 0.86 });
     // earbuds
@@ -162,7 +216,7 @@ export function stylize(ch, cfg = {}) {
   // face decal
   const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; const g = cv.getContext('2d');
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const fm = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
+  const fm = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6, envMapIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
   const face = new THREE.Mesh(new THREE.SphereGeometry(R * 1.003, 40, 24, Math.PI / 2 - PHI_W / 2, PHI_W, TH0, TH_L), fm);
   face.scale.copy(skull.scale); face.renderOrder = 2; head.add(face);
   (HAIR[cfg.hair || 'short'] || HAIR.short)(head, cfg);

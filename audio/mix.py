@@ -59,6 +59,10 @@ for m in MS:
     seg = np.zeros((N, 2)); add(seg, d, m['start'], render_time=True)
     dk = DUCK.get(m['name'], 0.42)
     music += seg * (1 - va_s * (1 - dk))[:, None]
+# slow-motion orbit: music muffled (low-pass) and dipped, then back
+a_, b_ = sec(9.05), sec(11.75)
+muf = lp(music[a_:b_], 700, 2); k_ = np.ones(b_ - a_); fd = sec(0.25); k_[:fd] = np.linspace(0, 1, fd); k_[-fd:] = np.linspace(1, 0, fd)
+music[a_:b_] = music[a_:b_] * (1 - k_[:, None]) + muf * 0.75 * k_[:, None]
 # emotional build: lift the emo section towards the end
 t = np.arange(N) / SR
 music *= (1 + 0.3 * np.clip((t - W(88)) / (W(106) - W(88)), 0, 1) * (t < W(107)))[:, None]
@@ -99,16 +103,24 @@ for k in range(5): add(sfx, step(0.14, 1.3), 20.6 + k * 0.2)
 add(sfx, buzz(0.45), 3.32); add(sfx, chime(), 3.36, 0.8)
 add(sfx, buzz(0.35), 12.12); add(sfx, buzz(0.35), 12.55); add(sfx, chime((1568, 2093)), 12.15, 0.8)
 add(sfx, buzz(0.4), 110.4); add(sfx, chime((1046, 1568, 2093)), 110.45, 0.9)
-# wallet: slow-mo whoosh + heavy thud
-add(sfx, whoosh(0.9, 2000, 200, 0.25), 7.85); add(sfx, thud(65, 0.6, 0.9), 8.74); add(sfx, lp(noise(0.05), 3000) * np.exp(-np.arange(int(0.05 * SR)) / SR * 80) * 0.4, 8.74)
+# wallet drop sequence (render time, see story S1d1-3): slip -> slow-motion orbit (sub drop, heartbeat, slowed air) -> heavy landing
+add(sfx, (bp(noise(0.25), 400, 2500) * env(int(0.25 * SR), 0.02, 0.15)) * 0.12, 8.85, render_time=True)              # leather slides out of the pocket
+add(sfx, thud(38, 1.6, 0.7), 9.1, render_time=True); add(sfx, whoosh(1.0, 3000, 150, 0.22), 8.95, render_time=True)   # time slows
+add(sfx, lp(whoosh(2.4, 500, 120, 0.3), 600), 9.15, render_time=True)                                                   # slowed air
+for hb in (9.55, 10.45, 11.3): add(sfx, thud(48, 0.35, 0.55), hb, render_time=True); add(sfx, thud(44, 0.3, 0.35), hb + 0.22, render_time=True)
+add(sfx, thud(58, 0.9, 1.0), 11.8, render_time=True); add(sfx, lp(noise(0.08), 2200) * np.exp(-np.arange(int(0.08 * SR)) / SR * 50) * 0.45, 11.8, render_time=True)
+add(sfx, thud(140, 0.12, 0.25), 12.02, render_time=True)                                                                # little bounce
 add(sfx, thud(120, 0.15, 0.3), 9.95)   # pickup
 # bike bell + whoosh
 for k in range(2): add(sfx, (tone(2700, 0.4) + 0.6 * tone(3400, 0.4)) * np.exp(-np.arange(int(0.4 * SR)) / SR * 9) * 0.1, 15.45 + k * 0.16, 1.0, 0.4)
 add(sfx, whoosh(0.7, 400, 2500, 0.35), 15.75, 1.0, -0.3)
 # tire screech + horn
 tt = np.arange(int(0.75 * SR)) / SR
-scr = (bp(noise(0.75), 2200, 3600) * 0.6 + np.sin(2 * np.pi * (2900 + 300 * np.sin(tt * 40)) * tt) * 0.25) * env(len(tt), 0.03, 0.25) * 0.45
-add(sfx, scr, 16.72)
+# real tyre screech (owner-provided recording, audio/sfx/tire_screech.mp3)
+_ts = os.path.join(HERE, 'sfx', 'tire_screech.mp3')
+_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', _ts, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout
+scr = np.frombuffer(_raw, dtype=np.float32).reshape(-1, 2).astype(np.float64); scr = scr / (np.abs(scr).max() + 1e-9) * 0.55
+add(sfx, scr, 16.62)
 hn = (np.sign(np.sin(2 * np.pi * 415 * tt[:int(0.55 * SR)])) * 0.5 + np.sign(np.sin(2 * np.pi * 523 * tt[:int(0.55 * SR)])) * 0.5); hn = lp(hn, 2500) * env(len(hn), 0.01, 0.05) * 0.16
 add(sfx, hn, 17.05)
 # headphones clack, puddle splash, slip squeak

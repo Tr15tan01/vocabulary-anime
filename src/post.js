@@ -33,7 +33,7 @@ export class Post {
         gl_FragColor=vec4(acc/wsum,1.); }`,
     }));
     this.bright = new FullScreenQuad(new THREE.ShaderMaterial({
-      uniforms: { tColor: { value: null }, uThr: { value: 1.0 } }, vertexShader: VS,
+      uniforms: { tColor: { value: null }, uThr: { value: 1.7 } }, vertexShader: VS,
       fragmentShader: `varying vec2 vUv; uniform sampler2D tColor; uniform float uThr; void main(){ vec3 c=texture2D(tColor,vUv).rgb; float l=max(max(c.r,c.g),c.b); gl_FragColor=vec4(c*smoothstep(uThr,uThr+1.5,l),1.); }`,
     }));
     this.blur = new FullScreenQuad(new THREE.ShaderMaterial({

@@ -239,3 +239,64 @@ export function landscape(parent) {
     m.position.set(Math.cos(ang) * d, 180 + r() * 320, Math.sin(ang) * d); m.lookAt(0, m.position.y * 0.6, 0); m.renderOrder = -1; parent.add(m);
   }
 }
+
+// ---------- HQ forecourt + south sidewalk dressing (ending scene): paved plaza, tree planters, benches, bollards,
+// flags, fountain, coffee kiosk, bike hoops, parking meters, bins, newspaper boxes, bus shelter ----------
+export function hqPlaza(parent, HQ, pavTex) {
+  const g = new THREE.Group(); parent.add(g);
+  const x0 = HQ.x - HQ.w / 2 - 6, x1 = HQ.x + HQ.w / 2 + 6, zF = HQ.z + HQ.d / 2;   // plaza from the sidewalk (z=-15) to the lobby
+  const P = { stone: [], dark: [], steel: [], wood: [], soil: [], white: [], red: [], green: [], water: [], glass: [], hedge: [], yellow: [] };
+  const B = (k, w, h, d, x, y, z, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d); if (ry) b.rotateY(ry); b.translate(x, y, z); P[k].push(b); };
+  const Cy = (k, r0, r1, h, x, y, z, seg = 12) => { const c = new THREE.CylinderGeometry(r0, r1, h, seg); c.translate(x, y, z); P[k].push(c); };
+  // paved forecourt slab
+  pavTex.repeat.set((x1 - x0) / 4, (-15.2 - zF) / -4);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.15, -15.2 - zF), new THREE.MeshStandardMaterial({ map: pavTex, roughness: 0.75 }));
+  slab.position.set((x0 + x1) / 2, 0.075, (zF - 15.2) / 2); slab.receiveShadow = true; g.add(slab);
+  const door = HQ.x, clearX = x => Math.abs(x - door) < 5;
+  // two rows of trees in stone planters, benches between them
+  const spots = [];
+  for (const z of [-17.8, -22.6]) for (let x = x0 + 4; x < x1 - 3; x += 7) {
+    if (clearX(x)) continue;
+    B('stone', 1.9, 0.6, 1.9, x, 0.45, z); B('soil', 1.6, 0.05, 1.6, x, 0.76, z); spots.push([x, z, (x * 31 + z * 7) | 0]);
+    if (z > -20 && x + 3.5 < x1 - 3 && !clearX(x + 3.5)) {   // bench: slatted seat + back + steel legs
+      for (let k = 0; k < 4; k++) B('wood', 1.8, 0.04, 0.09, x + 3.5, 0.62, z - 0.16 + k * 0.11);
+      for (let k = 0; k < 3; k++) B('wood', 1.8, 0.09, 0.035, x + 3.5, 0.78 + k * 0.12, z - 0.24, 0);
+      for (const s of [-0.75, 0.75]) { B('steel', 0.05, 0.47, 0.5, x + 3.5 + s, 0.38, z); B('steel', 0.05, 0.45, 0.05, x + 3.5 + s, 0.85, z - 0.25); }
+    }
+  }
+  // hedges along the lobby glass
+  for (let x = x0 + 3; x < x1 - 3; x += 4.2) if (!clearX(x)) { B('stone', 3.8, 0.45, 1.0, x, 0.37, zF + 1.2); B('hedge', 3.6, 0.55, 0.8, x, 0.85, zF + 1.2); }
+  // steel bollards along the sidewalk edge of the plaza (gap at the entrance path)
+  for (let x = x0 + 1; x <= x1 - 1; x += 1.8) if (!clearX(x) || Math.abs(x - door) > 3.2) { Cy('steel', 0.08, 0.09, 0.85, x, 0.57, -15.6, 14); Cy('steel', 0.095, 0.095, 0.04, x, 0.98, -15.6, 14); }
+  // flagpoles + flags
+  const flagCols = ['red', 'white', 'green'];
+  for (let i = 0; i < 3; i++) { const x = HQ.x + 9 + i * 2.4, z = zF + 3.2; Cy('steel', 0.05, 0.07, 10, x, 5.15, z, 10); Cy('steel', 0.09, 0.09, 0.12, x, 10.2, z, 10); B(flagCols[i], 1.7, 1.05, 0.02, x + 0.88, 9.4, z); }
+  // fountain: round stone basin, water disc, centre bowl
+  { const fx = HQ.x - 11, fz = -20.2; Cy('stone', 2.4, 2.5, 0.5, fx, 0.4, fz, 40); Cy('water', 2.2, 2.2, 0.04, fx, 0.6, fz, 40); Cy('stone', 0.35, 0.5, 1.1, fx, 0.95, fz, 20); Cy('stone', 0.9, 0.5, 0.25, fx, 1.55, fz, 24); Cy('water', 0.8, 0.8, 0.03, fx, 1.67, fz, 24); }
+  // coffee kiosk with striped umbrella
+  { const kx = x0 + 2.4, kz = -19.6; B('wood', 2.0, 1.05, 1.0, kx, 0.68, kz); B('white', 2.1, 0.05, 1.1, kx, 1.23, kz); Cy('steel', 0.035, 0.035, 2.4, kx, 1.35, kz + 0.9, 8);
+    const um = new THREE.ConeGeometry(1.6, 0.55, 16, 1, true); um.translate(kx, 2.75, kz + 0.9); P.red.push(um);
+    for (let i = 0; i < 3; i++) Cy('white', 0.05, 0.04, 0.12, kx - 0.5 + i * 0.5, 1.32, kz); }
+  // bike hoops
+  for (let i = 0; i < 5; i++) { const tg = new THREE.TorusGeometry(0.38, 0.03, 8, 20, Math.PI); tg.translate(x1 - 5 - i * 0.9, 0.15, -16.6); P.steel.push(tg); }
+  // south sidewalk furniture near the kerb (behind the parked cars): parking meters, bins, newspaper boxes, bus shelter
+  for (let x = HQ.x - 36; x < HQ.x + 36; x += 6.5) {
+    Cy('dark', 0.035, 0.035, 1.1, x, 0.7, -8.55, 8); B('dark', 0.16, 0.3, 0.12, x, 1.35, -8.55); B('glass', 0.1, 0.08, 0.005, x, 1.4, -8.48);
+  }
+  for (const x of [HQ.x - 27, HQ.x - 5.5, HQ.x + 16]) { Cy('green', 0.28, 0.25, 0.9, x, 0.6, -9.1, 16); Cy('dark', 0.3, 0.3, 0.06, x, 1.08, -9.1, 16); }
+  for (const [x, k] of [[HQ.x - 20, 'red'], [HQ.x - 19.3, 'yellow'], [HQ.x - 18.6, 'green']]) { B(k, 0.55, 0.95, 0.5, x, 0.62, -14.4); B('glass', 0.4, 0.25, 0.01, x, 0.85, -14.14); }
+  { const sx = HQ.x + 24, sz = -9.4; B('glass', 3.6, 2.2, 0.03, sx, 1.35, sz - 0.9); B('glass', 0.03, 2.2, 1.4, sx - 1.8, 1.35, sz - 0.25); B('dark', 3.9, 0.1, 1.9, sx, 2.5, sz - 0.2);
+    for (const s of [-1.8, 1.8]) B('dark', 0.08, 2.4, 0.08, sx + s, 1.35, sz - 0.9); B('wood', 2.6, 0.05, 0.4, sx, 0.62, sz - 0.6); B('yellow', 0.7, 1.2, 0.04, sx + 1.2, 1.4, sz - 0.86); }
+  const MAT = {
+    stone: new THREE.MeshStandardMaterial({ color: 0xb7ada0, roughness: 0.8 }), dark: new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.5, metalness: 0.4 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.3, metalness: 0.9 }), wood: new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.7 }),
+    soil: new THREE.MeshStandardMaterial({ color: 0x3a2c20, roughness: 1 }), white: new THREE.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.6 }),
+    red: new THREE.MeshStandardMaterial({ color: 0xc52f2a, roughness: 0.6, side: THREE.DoubleSide }), green: new THREE.MeshStandardMaterial({ color: 0x2f6b46, roughness: 0.55 }),
+    yellow: new THREE.MeshStandardMaterial({ color: 0xf0c23a, roughness: 0.55 }), hedge: new THREE.MeshStandardMaterial({ color: 0x3c6a2a, roughness: 0.95 }),
+    water: new THREE.MeshPhysicalMaterial({ color: 0x4f86a6, roughness: 0.05, metalness: 0.1, clearcoat: 1, envMapIntensity: 1.6 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x9fb7c6, roughness: 0.05, transparent: true, opacity: 0.4, envMapIntensity: 1.5, depthWrite: false }),
+  };
+  for (const [k, gs] of Object.entries(P)) if (gs.length) { const m = new THREE.Mesh(mergeGeometries(gs.map(x => x.index ? x.toNonIndexed() : x)), MAT[k]); m.castShadow = k !== 'glass' && k !== 'water'; m.receiveShadow = true; g.add(m); }
+  streetTrees(g, spots);
+  return g;
+}

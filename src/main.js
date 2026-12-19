@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildSky, buildEnv, buildStreet, buildInteriors, SUN_DIR, CROSS_X, CROSS_HALF, PLAZA_X, HQ, OFFICE_Y } from './world.js';
 import { makeCar, setBrake, spinWheels, loadFerrari, spinFerrari } from './cars.js';
 import { Character, loadClip } from './character.js';
@@ -39,8 +40,8 @@ const colors = [0xc9ccd1, 0xf4f4f2, 0xc0141a, 0x1f5fbf, 0x111214, 0x8a9096, 0xf4
 const types = ['sedan', 'hatch', 'sedan', 'taxi', 'hatch', 'suv', 'sedan', 'hatch', 'sedan', 'suv'];
 const traffic = [];
 const lanes = [
-  { axis: 'x', dir: 1, c: 1.9, v: 9.5 }, { axis: 'x', dir: 1, c: 5.4, v: 7.5 },
-  { axis: 'x', dir: -1, c: -1.9, v: 10 }, { axis: 'x', dir: -1, c: -5.4, v: 8 },
+  { axis: 'x', dir: 1, c: 1.75, v: 9.5 }, { axis: 'x', dir: 1, c: 4.7, v: 7.5 },
+  { axis: 'x', dir: -1, c: -1.75, v: 10 }, { axis: 'x', dir: -1, c: -4.7, v: 8 },
 ];
 let ci = 0;
 for (const [li, L] of lanes.entries()) {
@@ -62,7 +63,29 @@ for (let k = 0; k < 5; k++) {
   car2.position.set(CROSS_X + 3.4, 0, 16.5 + k * 6.4); car2.rotation.y = Math.PI; car2.userData.queue = k; scene.add(car2); crossQueue.push(car2);
 }
 const ferrari = await loadFerrari(0xd41010); scene.add(ferrari);
-const braker = makeCar('suv', 0x1d3f8a); scene.add(braker); // the car that brakes for Alto
+const braker = makeCar('sedan', 0xb3111b, { hero: true }); scene.add(braker); // the car that brakes for Alto: close-up "hero" detail level
+// parked cars along both curbs (parking lane |z| 5.9..7.6), like the reference main street
+const parked = [];
+{
+  let seed = 977; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ptypes = ['sedan', 'hatch', 'sedan', 'suv', 'hatch', 'sedan', 'hatch'];
+  const pcols = [0xc9ccd1, 0xf4f4f2, 0x1f5fbf, 0x111214, 0x8a9096, 0xb3111b, 0x2a4f9a, 0x3a3d42, 0xdedfe2, 0x6d1d24, 0x24543a, 0xd8cdb4];
+  for (const side of [1, -1]) {
+    let x = -60;
+    while (x < 205) {
+      const type = ptypes[Math.floor(rr() * ptypes.length)], len = type === 'hatch' ? 4.0 : 4.7;
+      const near = (lo, hi) => x + len > lo && x - len < hi;
+      // keep the intersection + crosswalks, the plaza drop-off and the hydrants' kerb clear; leave random gaps
+      if (near(CROSS_X - CROSS_HALF - 6, CROSS_X + CROSS_HALF + 6) || (side > 0 && near(PLAZA_X - 6, PLAZA_X + 6)) || rr() < 0.22) { x += 6 + rr() * 4; continue; }
+      const car = makeCar(type, pcols[Math.floor(rr() * pcols.length)], { noDriver: true });
+      car.position.set(x, 0, side * (6.72 + (rr() - 0.5) * 0.12)); car.rotation.y = (side > 0 ? Math.PI / 2 : -Math.PI / 2) + (rr() - 0.5) * 0.025;
+      car.userData.parked = true; if (car.userData.glow) car.userData.glow.visible = false;
+      car.traverse(m => { m.matrixAutoUpdate = false; m.updateMatrix(); });
+      scene.add(car); parked.push(car);
+      x += len + 0.9 + rr() * 1.4;
+    }
+  }
+}
 
 // bicycle (procedural) for the near-miss
 const bike = new THREE.Group(); scene.add(bike);
@@ -100,7 +123,20 @@ const phones = new THREE.Group();
 scene.add(phones);
 // wallet + phone props
 const wallet = new THREE.Group();
-{ const lm = new THREE.MeshStandardMaterial({ color: 0x5a3418, roughness: 0.5 }); const w = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.09), lm); wallet.add(w); const st = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.004, 0.091), new THREE.MeshStandardMaterial({ color: 0x3a200c, roughness: 0.6 })); st.position.y = 0.006; wallet.add(st); wallet.traverse(n => { if (n.isMesh) n.castShadow = true; }); }
+{ // bifold leather wallet (close-up prop in the slow-motion drop): grained leather, contrast stitching, cards + a banknote peeking out
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#5a3418'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 7000; i++) { const v = Math.random() * 44 - 22; g.fillStyle = `rgba(${92 + v},${54 + v},${26 + v},0.55)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+  g.strokeStyle = '#d2ab80'; g.setLineDash([7, 5]); g.lineWidth = 3; g.strokeRect(14, 14, 228, 228);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const lm = new THREE.MeshPhysicalMaterial({ map: tx, bumpMap: tx, bumpScale: 0.5, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.45 });
+  const half = new RoundedBoxGeometry(0.11, 0.0105, 0.09, 3, 0.0042);
+  for (const y of [-0.0056, 0.0056]) { const m = new THREE.Mesh(half, lm); m.position.y = y; wallet.add(m); }
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.0108, 0.0108, 0.088, 16, 1, false, Math.PI, Math.PI), lm); sp.rotation.x = Math.PI / 2; sp.position.x = -0.054; wallet.add(sp);
+  [[0x2a5fb8, 0.0028], [0xd9b44a, -0.0008], [0xf2f2ee, -0.0042]].forEach(([col, y], i) => { const cd = new THREE.Mesh(new RoundedBoxGeometry(0.084, 0.0012, 0.054, 2, 0.0005), new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: i === 1 ? 0.6 : 0 })); cd.position.set(0.016 + i * 0.002, y, 0.012 - i * 0.008); wallet.add(cd); });
+  const bill = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.0009, 0.062), new THREE.MeshStandardMaterial({ color: 0x8fb08a, roughness: 0.8 })); bill.position.set(0.006, 0.0008, -0.016); bill.rotation.y = 0.04; wallet.add(bill);
+  wallet.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+}
 scene.add(wallet);
 const phone = new THREE.Group();
 { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.155, 0.009), new THREE.MeshStandardMaterial({ color: 0x1a1a1c, metalness: 0.6, roughness: 0.3 })); phone.add(pm); const cv = document.createElement('canvas'); cv.width = 256; cv.height = 544; const g2 = cv.getContext('2d');
@@ -128,7 +164,7 @@ const overlay = new Overlay(W, H, renderer.domElement);
 await overlay.init();
 document.body.appendChild(overlay.canvas);
 
-const ctx = { THREE, scene, camera, renderer, sun, hemi, sky, street, inter, traffic, crossQueue, ferrari, braker, bike, alto, boss, recep, peds, phones, wallet, phone, clips, post, overlay, W, H, setBrake, spinWheels, spinFerrari, SUN_DIR, CROSS_X, CROSS_HALF, PLAZA_X, HQ, OFFICE_Y };
+const ctx = { THREE, scene, camera, renderer, sun, hemi, sky, street, inter, traffic, crossQueue, parked, ferrari, braker, bike, alto, boss, recep, peds, phones, wallet, phone, clips, post, overlay, W, H, setBrake, spinWheels, spinFerrari, SUN_DIR, CROSS_X, CROSS_HALF, PLAZA_X, HQ, OFFICE_Y };
 await STORY.init(ctx);
 console.log('[S] clips ' + ['m_crouch_in','m_crouch_out','m_crouch_idle','m_wave_01','m_invite_sit','f_invite_sit','m_gestic_laugh_low','m_idle_scratch_head_01','m_headphones_idle','m_run_fast_01','m_walk_neutral_01'].map(n => n + ':' + clips[n].duration.toFixed(2)).join(' '));
 

@@ -221,10 +221,13 @@ const PLZ = { bx: 104.6, bz: 15.4, ax: 103.4, az: 13.5 };   // scene 3 positions
 
 function walletFall(t) {           // world-space wallet trajectory after the drop (t = world time)
   const u = t - DROP_T;
-  const p0 = V(WALLET_X + 0.3, 0.98, BZ - 0.12);
-  if (u < 0) return { p: p0, r: [0, 0, 0] };
+  const p0 = V(WALLET_X + 0.3, 0.98, BZ - 0.2);
+  if (u < 0) {   // riding in the jacket's side pocket, working its way out over the last few steps
+    const k = clamp((u + 0.45) / 0.45), bob = Math.sin((t * 1.38) * Math.PI * 2 / 1.1) * 0.012;
+    return { p: V(BX(t) - BX(DROP_T) + p0.x - 0.02 * k, 0.99 + bob * (1 - k) + 0.015 * k, BZ - 0.1 - 0.1 * k * k), r: [0.05 * k, 0, 1.35 - 0.6 * k * k] };
+  }
   const g = 9.8, vy = 0.2, tland = (vy + Math.sqrt(vy * vy + 2 * g * (0.98 - SIDE - 0.012))) / g;
-  if (u < tland) return { p: V(p0.x - 0.25 * u, 0.98 + vy * u - 0.5 * g * u * u, p0.z - 0.1 * u), r: [u * 9, u * 3, u * 5] };
+  if (u < tland) { const f = u / tland; return { p: V(p0.x - 0.25 * u, 0.98 + vy * u - 0.5 * g * u * u, p0.z - 0.1 * u), r: [lerp(0.05, Math.PI, f) + 0.6 * Math.sin(f * Math.PI), tland * 3 * f, lerp(0.75, 0.15, f) + 0.5 * Math.sin(f * Math.PI)] }; }
   const b = u - tland; const bounce = Math.max(0, Math.sin(Math.min(b, 0.22) / 0.22 * Math.PI)) * 0.035 * Math.exp(-b * 3);
   return { p: V(p0.x - 0.25 * tland - 0.05 * Math.min(b, 0.3), SIDE + 0.012 + bounce, p0.z - 0.1 * tland), r: [Math.PI, tland * 3, 0.15 + Math.min(b, .3)] };
 }
@@ -293,22 +296,54 @@ shot(4.6, 7.7, 'S1c look up', {
     postP({ bloom: 0.75 }); dofTo(V(AX(t), 1.5, AZ), 0.6);
   },
 });
-shot(7.7, 9.0, 'S1d wallet drop', {
-  warp: lt => lt < 0.25 ? lt : 0.25 + (lt - 0.25) * 0.38,       // slow motion after the slip
+// ----- WALLET DROP: aerial -> slow-motion orbit around the falling wallet -> landing (story 7.7-9.0 is stretched in render time) -----
+const rdt = (t0, lt) => toRender(t0 + lt) - toRender(t0);          // render seconds since the shot started
+function showWallet(t) { const w = walletFall(t); C.wallet.visible = true; C.wallet.position.copy(w.p); C.wallet.rotation.set(...w.r); return w; }
+shot(7.7, 8.0, 'S1d1 drop aerial', {
+  warp: lt => { const r = rdt(7.7, lt); return (r < 0.9 ? 6.8 + r : 7.7 + (r - 0.9) * 0.3) - 7.7; },   // ~real time, easing into slow motion
   cam(lt, u, wl) {
-    // low ground camera behind the falling wallet, boss walking away (unaware) in frame
+    const t = 7.7 + wl, k = ss(u), bx = BX(t);
+    // drone swoop: high over the parking lane (street, parked cars, Alto behind the boss) down to the boss's pocket
+    const p = vl(V(bx - 10, 9.5, 3.0), V(bx - 1.9, 1.75, 9.3), k), l = vl(V(bx - 3.5, 0.6, 11.4), V(bx + 0.25, 0.95, 11.05), k);
+    camSet(p, l, lerp(46, 34, k), lerp(-0.12, 0.02, k));
+  },
+  act(t0, lt, u, wl) {
+    const t = 7.7 + wl;
+    streetWorld(t, V(BX(t), 0, 0), { avoid: [[BX(t), BZ, 2], [AX(t), AZ, 2]], shadow: 30 });
+    bossWalk(t); altoWalk(t, lt, { face: { lookY: 0.2 } }); phonesOn('neck'); C.phone.visible = false;
+    showWallet(t);
+    postP({ sat: 1.12, tilt: 0.4 * (1 - u), tiltCenter: 0.55, mblur: 0.6 }); dofTo(V(BX(t), 1, BZ), 0.4 * u); C.sfxMark = 'wallet';
+  },
+});
+shot(8.0, 8.6, 'S1d2 slowmo orbit', {
+  warp: lt => 7.86 + rdt(8.0, lt) * 0.125 - 8.0,        // 1/8 speed: the whole fall happens inside the orbit
+  cam(lt, u, wl) {
+    const t = 8.0 + wl, w = walletFall(t).p, a = lerp(-2.55, 0.35, ss(u)), r = lerp(1.15, 0.85, u);
+    camSet(V(w.x + Math.sin(a) * r, w.y + 0.12 - 0.05 * u, w.z + Math.cos(a) * r), V(w.x, w.y - 0.02, w.z), 34, 0.03 * Math.sin(u * 3));
+  },
+  act(t0, lt, u, wl) {
+    const t = 8.0 + wl;
+    streetWorld(t, V(BX(t), 0, 0), { avoid: [[BX(t), BZ, 2.2], [WALLET_X, BZ, 1.6]] });
+    bossWalk(t); C.alto.root.visible = false; C.phones.visible = false;
+    const w = showWallet(t);
+    postP({ sat: 1.05, vignette: 0.42, contrast: 1.12, mblur: 0.35 }); dofTo(w.p, 1.6);
+  },
+});
+shot(8.6, 9.0, 'S1d3 wallet lands', {
+  warp: lt => { const r = rdt(8.6, lt); return (r < 0.5 ? 8.16 + 0.3 * r : 8.31 + (r - 0.5)) - 8.6; },   // slow landing, ramps back to real time
+  cam(lt, u, wl) {
+    // low ground camera behind the wallet, boss walking away (unaware) in frame
     const p = vl(V(WALLET_X - 1.9, 0.26, BZ + 0.55), V(WALLET_X - 1.35, 0.2, BZ + 0.35), ss(u));
     const l = vl(V(WALLET_X + 1.4, 0.72, BZ - 0.05), V(WALLET_X + 0.6, 0.42, BZ - 0.1), ss(clamp(u * 1.3)));
     camSet(p, l, lerp(44, 38, ss(u)), -0.04);
   },
   act(t0, lt, u, wl) {
-    const t = 7.7 + wl;
+    const t = 8.6 + wl;
     streetWorld(t, V(BX(t), 0, 0), { avoid: [[BX(t), BZ, 2], [WALLET_X, BZ, 1.6]] });
     bossWalk(t);
-    const w = walletFall(t); C.wallet.visible = true; C.wallet.position.copy(w.p); C.wallet.rotation.set(...w.r);
+    const w = showWallet(t);
     C.alto.root.visible = false; C.phones.visible = false;
     postP({ sat: 1.12 }); dofTo(w.p, 1.1);
-    C.sfxMark = 'wallet';
   },
 });
 shot(9.0, 9.6, 'S1e notice', {
@@ -417,7 +452,7 @@ shot(15.3, 16.4, 'C2 cyclist', {
 shot(16.4, 17.6, 'C3 car brakes', {
   cam(lt, u) {
     const z = brakerZ(lt);
-    camSet(V(C.CROSS_X + 3.0, 1.9 - u * 0.4, 8.2), V(C.CROSS_X + 3.3, 0.9, 16), 46, -0.05 + 0.08 * Math.sin(lt * 30) * Math.exp(-Math.max(0, lt - 0.55) * 6) * (lt > 0.5 ? 1 : 0));
+    camSet(V(C.CROSS_X + 1.9, 1.15 - u * 0.25, 8.4), V(C.CROSS_X + 3.5, 0.8, 16), 42, -0.05 + 0.08 * Math.sin(lt * 30) * Math.exp(-Math.max(0, lt - 0.55) * 6) * (lt > 0.5 ? 1 : 0));
   },
   act(t, lt, u) {
     streetWorld(t, V(C.CROSS_X, 0, 0), { noQueue: false, avoid: [[C.CROSS_X + 2, 11.5, 2.5]] });
@@ -669,7 +704,7 @@ shot(52.65, 53.65, 'S4f freeze', {
   act(t, lt, u) { officeBase(t); bossSeated(t, Math.PI * 0.2, {}); altoStand(t, -3.6, 2.2, Math.PI / 2 - 0.4, { wide: 0.9 * sm(lt / 0.25), brows: 0.9, jaw: 0.12 }, idleLayers(C.alto, t, 'm_idle_breathe_01'), { breath: 0.2 }); postP({ vignette: 0.45, warm: 0.04 }); dofTo(OP(-3.6, 2.2, 1.64), 1.5); },
 });
 // flashback montage (desaturated, re-using earlier shots)
-shot(53.65, 54.1, 'FB1', { flash: { shot: 'S1d wallet drop', lt0: 0.45, rate: 1.0 } });
+shot(53.65, 54.1, 'FB1', { flash: { shot: 'S1d2 slowmo orbit', lt0: 0.12, rate: 0.6 } });
 shot(54.1, 54.55, 'FB2', { flash: { shot: 'C2 cyclist', lt0: 0.2, rate: 1.0 } });
 shot(54.55, 55.0, 'FB3', { flash: { shot: 'S3b my goodness', lt0: 0.3, rate: 1.0 } });
 shot(55.0, 56.55, 'S4h wait you', {
@@ -770,9 +805,9 @@ shot(105.05, 106.9, 'S5l no way bro', {
 });
 
 // ---------- SCENE 6: ENDING ----------
-const EXT = () => V(C.HQ.x - 4, SIDE, C.HQ.z + C.HQ.d / 2 + 5.5);   // just outside HQ lobby on the plaza (south sidewalk area)
+const EXT = () => V(C.HQ.x - 4, SIDE, -12.2);   // south sidewalk in front of the HQ plaza, parked cars along the kerb
 shot(106.9, 109.0, 'S6a exit', {
-  cam(lt, u) { const e = EXT(); camSet(vl(V(e.x + 7, 0.6, e.z + 9), V(e.x + 5, 0.9, e.z + 6.5), ss(u)), V(e.x - 1, lerp(6, 3, u), e.z - 6), 44, 0.04); },
+  cam(lt, u) { const e = EXT(); camSet(vl(V(e.x + 6.5, 0.55, e.z + 3.6), V(e.x + 4.8, 0.8, e.z + 3.2), ss(u)), V(e.x - 0.5, lerp(4.5, 2.2, u), e.z - 6), 46, 0.04); },
   act(t, lt, u) {
     streetWorld(t, EXT(), { avoid: [[EXT().x, EXT().z, 3]], focus: EXT(), shadow: 30 });
     const a = C.alto; show(a); const e = EXT(); const d = lt * 1.3; put(a, e.x + d * 0.6, SIDE, e.z - 3 + d * 0.8, 0.65);
@@ -813,7 +848,11 @@ shot(111.65, 113.55, 'S6d not a waste', {
   },
 });
 shot(113.55, 118.9, 'S6e walk away + crane', {
-  cam(lt, u) { const e = EXT(); const ax = e.x + 1.65 - lt * 1.3; const p = vl(V(ax + 4, 1.4, e.z + 1.5), V(ax + 18, 60, e.z + 30), ss(clamp((u - 0.15) / 0.85))); camSet(p, V(ax - 1, 1.0, e.z - 0.5), lerp(36, 46, u), 0); },
+  cam(lt, u) {   // Alto walks toward a low tracking camera (parked cars + traffic behind him), then the camera cranes up over the street
+    const e = EXT(); const ax = e.x + 1.65 - lt * 1.3; const k = ss(clamp((u - 0.32) / 0.68));
+    const p = vl(V(ax - 3.6, 1.25, e.z - 2.0), V(ax - 12, 46, e.z + 26), k), l = vl(V(ax, 1.15, e.z - 0.4), V(ax + 2, 0, e.z + 2), k);
+    camSet(p, l, lerp(40, 46, u), 0);
+  },
   act(t, lt, u) {
     const e = EXT(); const ax = e.x + 1.65 - lt * 1.3;
     streetWorld(t, V(ax, 0, 0), { avoid: [[ax, e.z - 0.6, 2.0]], focus: V(ax, 0, e.z), shadow: lerp(25, 70, u) });

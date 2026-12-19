@@ -12,10 +12,11 @@ const scene = new THREE.Scene(); buildSky(scene); scene.environment = buildEnv(r
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.2); sun.position.set(-8, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); scene.add(sun); scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x5a5045, 0.6));
 const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x2b2c30, roughness: 0.85 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
-const cars = [['sedan', 0xc9ccd1], ['hatch', 0xc0141a], ['taxi', 0xf3c316], ['suv', 0x1f5fbf]];
-cars.forEach(([t, c], i) => { const car = makeCar(t, c); car.position.set((i % 2) * 2.6 - 1.3, 0, -Math.floor(i / 2) * 5.6); scene.add(car); });
+const HERO = q.get('hero') === '1';
+const cars = HERO ? [['sedan', 0xb3111b], ['sedan', 0xb3111b], ['sedan', 0xb3111b], ['sedan', 0xb3111b]] : [['sedan', 0xc9ccd1], ['hatch', 0xc0141a], ['taxi', 0xf3c316], ['suv', 0x1f5fbf]];
+cars.forEach(([t, c], i) => { const car = makeCar(t, c, { hero: HERO }); car.position.set((i % 2) * 2.6 - 1.3, 0, -Math.floor(i / 2) * 5.6); const hide = (q.get('hide') || '').split(','); car.traverse(m => { if (hide.includes(m.userData.k)) m.visible = false; }); scene.add(car); });
 const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 2000);
 const views = [[[5.5, 1.4, 6], [0, 0.8, 0]], [[-4.5, 1.1, -3.5], [-1.3, 0.8, 0]], [[1.0, 0.75, 4.2], [1.3, 0.7, 0]], [[3, 9, 3], [0, 0, -2.5]], [[-1.3, 0.75, -9], [-1.3, 0.75, -5.6]], [[0.3, 1.05, 3.4], [-1.3, 0.6, 2.2]], [[1.6, 0.9, 5.2], [1.3, 0.6, 2.0]], [[3.2, 0.7, 1.8], [1.3, 0.6, 1.6]]];
-const v = views[+(q.get('view') || 0)]; cam.position.set(...v[0]); cam.lookAt(...v[1]);
+const v = q.get('cam') ? [q.get('cam').split(',').slice(0,3).map(Number), q.get('cam').split(',').slice(3).map(Number)] : views[+(q.get('view') || 0)]; cam.position.set(...v[0]); cam.lookAt(...v[1]);
 r.render(scene, cam); window.READY = true;
 </script></body></html>

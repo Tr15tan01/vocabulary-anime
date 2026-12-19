@@ -48,6 +48,26 @@ for i in range(len(olds) - 1):
         T += (v - u) + (0 if isp or free <= 0 else extra * (v - u) / free)
 warp.append([olds[-1], news[-1]])
 end_old = B['duration']; end_new = news[-1] + (end_old - olds[-1]); warp.append([end_old, round(end_new, 4)])
+# ---- cinematic inserts: extra render time inside a story interval (story knots -> gained seconds), e.g. the slow-motion wallet drop
+INSERTS = [[(7.7, 0.0), (8.0, 1.1), (8.6, 2.9), (9.0, 3.8)]]
+def W0(o):
+    for a, b in zip(warp, warp[1:]):
+        if o <= b[0]: return a[1] + (o - a[0]) / max(1e-9, b[0] - a[0]) * (b[1] - a[1])
+    return o - warp[-1][0] + warp[-1][1]
+def gain(o):
+    g = 0.0
+    for ins in INSERTS:
+        if o <= ins[0][0]: continue
+        if o >= ins[-1][0]: g += ins[-1][1]; continue
+        for (a, ga), (b, gb) in zip(ins, ins[1:]):
+            if a <= o <= b: g += ga + (o - a) / (b - a) * (gb - ga); break
+    return g
+render_gain = [(W0(ins[-1][0]), ins[-1][1]) for ins in INSERTS]          # lines starting after an insert shift by its total
+knots = sorted({round(k[0], 4) for k in warp} | {round(o, 4) for ins in INSERTS for o, _ in ins})
+warp = [[o, round(W0(o) + gain(o), 4)] for o in knots]
+shiftR = lambda r: r + sum(g for at, g in render_gain if r >= at - 1e-6)
+new = [shiftR(st) for st in new]
+end_new = warp[-1][1]
 T = dict(B); T['lines'] = []
 for L, st in zip(lines, new): T['lines'].append({**L, 'start': round(st, 3), 'end': round(st + dur[L['id']], 3)})
 T['warp'] = warp; T['duration'] = round(end_new, 3)
