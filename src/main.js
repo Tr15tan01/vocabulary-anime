@@ -106,7 +106,7 @@ const [alto, boss, recep] = await Promise.all([
   Character.create('Business_Male_03', { facial: true, sty: true }),
   Character.create('Business_Female_01', { facial: true, sty: true }),
 ]);
-stylize(alto, { hair: 'alto', pixar: true, lid: 0.42, smirk: 0.5, smile: 0.25 });   // animated-feature Alto from the owner's reference portrait (messy hair, earbuds)
+stylize(alto, { hair: 'alto', pixar: true, toyFace: true, lid: 0.42, smirk: 0.5, smile: 0.25, browW: 11 });   // owner's pick: old drawn toy face + new messy hair, roomy hood, earbuds
 stylize(boss, { hair: 'boss', bossHead: true, lid: 0.45, smile: 0.2 });   // sculpted head from the owner's reference portrait
 stylize(recep, { hair: 'bob', hairColor: 0x3a2418, lid: 0.12, smile: 0.35 });
 alto.seed = 0.4; boss.seed = 1.9; recep.seed = 2.7;

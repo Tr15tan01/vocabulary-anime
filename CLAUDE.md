@@ -7,7 +7,9 @@ These are the owner's standing style decisions. Keep them in every future change
   with no sheen. Bloom only picks up real hot spots (`uThr` in `src/post.js` ≥ 1.7). Never brighten the heads,
   add sheen/rim light to them, or lower the bloom threshold so that faces halo again. Check close-ups for a halo
   before every release render.
-- Alto: green hoodie with the hood up, black spiky hair, black jeans, sneakers. Businessman: navy suit,
+- Alto: plain green hoodie with a roomy hood up, the drawn off-white toy face (owner chose it over a skin face),
+  messy near-black hair in pointed locks over the forehead to the brows (wind-ready, `src/altoHead.js`),
+  white wired earbuds, black jeans, sneakers. Businessman: navy suit,
   burgundy tie, grey swept-back hair and moustache. Both are 3D stickmen with big round heads and drawn faces.
 
 ## Text
