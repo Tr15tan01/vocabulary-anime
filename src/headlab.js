@@ -29,7 +29,7 @@ globalThis.HAIRSKIP = q.get('skip') || '';
 const BOSSQ = q.get('who') === 'boss';
 const alto = await Character.create(BOSSQ ? 'Business_Male_03' : 'Male_Adult_10', { facial: true, sty: true });
 if (BOSSQ) stylize(alto, { hair: 'boss', bossHead: true, lid: +(q.get('lid') || 0.45), smile: 0.2 });
-else stylize(alto, { hair: 'alto', pixar: true, lid: +(q.get('lid') || 0.42), smirk: 0.5, smile: 0.25 });
+else stylize(alto, { hair: 'alto', pixar: true, toyFace: q.get('toy') === '1', lid: +(q.get('lid') || 0.42), smirk: 0.5, smile: 0.25, browW: 11 });
 scene.add(alto.root);
 const clip = await loadClip(q.get('clip') || 'm_idle_breathe_01');
 alto.pose([{ clip, time: +(q.get('t') || 0.6), weight: 1 }]);

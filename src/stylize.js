@@ -239,8 +239,8 @@ export function stylize(ch, cfg = {}) {
   ch.root.scale.setScalar(cfg.bodyScale ?? 0.95);   // shorter body under a bigger head
   // hide realistic head + hair
   ch.mats.skin.visible = false; ch.mats.hair.visible = false;
-  const head = new THREE.Group(); attach(ch, 'Bip01_Head', head, cfg.up ?? (cfg.pixar ? 0.12 : 0.14), cfg.fwd ?? 0.015);
-  const pix = !!cfg.pixar;   // Alto: animated-feature face (skin, 3D eyes, nose, brows, layered hair)
+  const head = new THREE.Group(); attach(ch, 'Bip01_Head', head, cfg.up ?? (cfg.pixar && !cfg.toyFace ? 0.12 : 0.14), cfg.fwd ?? 0.015);
+  const pixHair = !!cfg.pixar, pix = pixHair && !cfg.toyFace;   // Alto: animated-feature hair + hood (+ skin face with 3D eyes unless toyFace: the drawn toy face)
   const bh = !!cfg.bossHead, mod = pix ? ALTO : bh ? BOSS : null;   // businessman: sculpted vinyl head from the owner's reference
   const skull = pix ? mesh(skullGeo(), skinMat) : bh ? mesh(BOSS.skullGeo(), BOSS.headMat) : mesh(new THREE.SphereGeometry(R, 48, 32), headMat); if (!mod) skull.scale.set(1, 1.07, 0.96); head.add(skull);
   // face decal
@@ -251,16 +251,16 @@ export function stylize(ch, cfg = {}) {
   const face = new THREE.Mesh(mod ? mod.deformGeo(fg) : fg, fm);
   if (!mod) face.scale.copy(skull.scale); face.renderOrder = 2; head.add(face);
   let rig = null;
-  if (pix) {
+  if (pixHair) {
     const H0 = { ...HOODCFG }; Object.assign(HOODCFG, PIX_HOOD); buildHood(head, cfg.hood || 0x3f6c3c); Object.assign(HOODCFG, H0);
-    buildHair(head, mergeGeometries); buildEarbuds(head); rig = { eyes: buildEyes(head), ...buildFeatures(head) };
+    buildHair(head, mergeGeometries); buildEarbuds(head); if (pix) rig = { eyes: buildEyes(head), ...buildFeatures(head) };
   } else if (bh) {
     BOSS.buildHair(head, mergeGeometries); rig = { eyes: BOSS.buildEyes(head), ...BOSS.buildFeatures(head, mergeGeometries) };
   } else (HAIR[cfg.hair || 'short'] || HAIR.short)(head, cfg);
   // neck
   const neck = new THREE.Group(); attach(ch, 'Bip01_Neck', neck, 0.03, 0.0);
   const nk = mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.16, 16), pix ? skinMat : headMat); nk.position.y = 0.02; neck.add(nk);
-  if (pix) { const cord = mesh(new THREE.TorusGeometry(0.052, 0.0028, 6, 32), new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 0.6 })); cord.rotation.x = Math.PI / 2 - 0.35; cord.position.set(0, -0.045, 0.008); neck.add(cord); }
+  if (pixHair) { const cord = mesh(new THREE.TorusGeometry(0.052, 0.0028, 6, 32), new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 0.6 })); cord.rotation.x = Math.PI / 2 - 0.35; cord.position.set(0, -0.045, 0.008); neck.add(cord); }
   // slim limbs ("stickman" proportions) — cross-section scale only, keep bone lengths
   const thin = cfg.thin ?? 0.82;
   for (const n of ['Bip01_L_UpperArm', 'Bip01_R_UpperArm', 'Bip01_L_Thigh', 'Bip01_R_Thigh']) { const b = ch.bones[n]; if (b) b.userData.thin = thin; }

@@ -27,15 +27,15 @@ export function sculpt(nx, ny, nz) {
   d += 0.004 * Math.exp(-((az / 0.08) ** 2)) * sm(0.05, -0.08, el) * sm(-0.32, -0.2, el);            // barely-there bridge
   for (const s of [-1, 1]) {
     d += 0.007 * G(s * 0.12, -0.31, 0.06, 0.05);      // alae
-    d += 0.02 * G(s * 0.62, -0.28, 0.48, 0.36);       // full round cheeks
+    d += 0.008 * G(s * 0.62, -0.3, 0.5, 0.4);        // soft round cheeks
     d += 0.003 * G(s * 0.8, -0.7, 0.5, 0.45);        // round jaw
     d -= 0.011 * G(s * 0.5, 0.03, 0.22, 0.15);        // eye sockets
-    d += 0.004 * G(s * 0.5, -0.19, 0.2, 0.06);        // soft under-eye
+    d += 0.0015 * G(s * 0.5, -0.19, 0.2, 0.06);       // soft under-eye
     d += 0.005 * G(s * 0.48, 0.38, 0.34, 0.08);       // brow ridge
   }
-  d += 0.009 * G(0, -0.53, 0.3, 0.15);                // muzzle
-  d += 0.008 * G(0, -0.98, 0.22, 0.14);               // soft chin
-  d += 0.03 * G(0, -0.8, 0.5, 0.28);                  // lower-face mass: mouth-to-chin faces the camera
+  d += 0.004 * G(0, -0.53, 0.3, 0.15);                // muzzle
+  d += 0.003 * G(0, -0.98, 0.22, 0.14);               // soft chin
+  d += 0.008 * G(0, -0.8, 0.5, 0.28);                 // a little lower-face fullness
   return d * sm(-0.25, 0.15, nz);
 }
 const _n = new THREE.Vector3();
@@ -43,7 +43,7 @@ export function deformPoint(v) {
   const l = v.length(); _n.copy(v).divideScalar(l);
   v.addScaledVector(_n, sculpt(_n.x, _n.y, _n.z) * l / R);
   let { x, y, z } = v; const yn = y / R;
-  if (yn < 0) { const k = Math.pow(-yn, 1.5); x *= 1 - 0.26 * k; y *= 1 - 0.13 * Math.pow(-yn, 1.2); z *= 1 - 0.04 * k; if (z > 0) z += (0.045 * sm(-0.25, -0.98, yn) + 0.008 * Math.pow(-yn, 1.25)) * Math.sqrt(z / R); }   // full lower face, round chin forward
+  if (yn < 0) { const k = Math.pow(-yn, 1.5); x *= 1 - 0.1 * k; y *= 1 - 0.06 * Math.pow(-yn, 1.2); z *= 1 - 0.03 * k; if (z > 0) z += 0.012 * sm(-0.3, -0.95, yn) * Math.sqrt(z / R); }   // round, ball-like lower face (owner: no protruding jaw)
   return v.set(x * SKULL_S.x, y * SKULL_S.y, z * SKULL_S.z);
 }
 export function deformGeo(g) {
