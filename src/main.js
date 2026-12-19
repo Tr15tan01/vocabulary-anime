@@ -177,6 +177,11 @@ window.renderFrame = (f) => {
   const prevVP = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const info = STORY.apply(ctx, t, {});
   post.prevVP.copy(info && info.cut ? new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse) : prevVP); post.hasPrev = true;
+  // owner: Alto's hair is almost always moving in a light breeze (fringe swinging over the forehead)
+  for (const m of alto.sty.head.userData.hairMats || []) {
+    m.userData.time.value = tr;
+    m.userData.wind.value.set(0.016 * Math.sin(tr * 1.25) + 0.007 * Math.sin(tr * 3.1 + 1.0), 0.005 + 0.004 * Math.sin(tr * 2.3), 0.009 + 0.005 * Math.sin(tr * 1.7 + 0.4));
+  }
   // keep the shadow camera around the action
   post.render(scene, camera, { time: f });
   overlay.draw(ctx, t, tr);

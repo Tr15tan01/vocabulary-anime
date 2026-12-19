@@ -158,14 +158,14 @@ export function buildFeatures(head, mergeGeometries) {
 }
 
 // ---------- hair: swept back, charcoal top, silver temples, a wave over the forehead ----------
-function hairR(az, el) { const front = sm(0.2, 0.9, Math.cos(az)); return 1.07 + 0.1 * Math.pow(Math.max(0, Math.sin(el)), 1.3) + 0.12 * front * Math.exp(-(((el - 1.2) / 0.32) ** 2)) + 0.05 * Math.exp(-(((el - 0.5) / 0.4) ** 2)) * (1 - front); }
+function hairR(az, el) { const front = sm(0.2, 0.9, Math.cos(az)); return 1.05 + 0.06 * Math.pow(Math.max(0, Math.sin(el)), 1.3) + 0.05 * front * Math.exp(-(((el - 1.1) / 0.35) ** 2)) + 0.02 * Math.exp(-(((el - 0.5) / 0.4) ** 2)); }
 function hairline(az) { const a = Math.abs(az); return 1.0 - 0.85 * sm(0.4, 1.35, a) - 0.45 * sm(1.6, 2.8, a); }
 const HP = (az, el, k) => new THREE.Vector3(Math.sin(az) * Math.cos(el) * R * SKULL_S.x * k, Math.sin(el) * R * SKULL_S.y * k, Math.cos(az) * Math.cos(el) * R * SKULL_S.z * k);
 export function buildHair(head, mergeGeometries) {
-  const tex = strandTex('#6e6c6a', [[0.3, 'rgba(30,29,28,0.22)'], [0.8, 'rgba(96,94,92,0.22)'], [1, 'rgba(190,188,184,0.25)']]);
+  const tex = strandTex('#5e5c5a', [[0.35, 'rgba(22,21,20,0.25)'], [0.82, 'rgba(84,82,80,0.22)'], [1, 'rgba(176,174,170,0.25)']]);
   const lockM = hairMat(tex);
   // grey level: charcoal on top, silver at the temples / sides
-  const toneAt = (p) => { const az = Math.atan2(p.x, p.z), el = Math.asin(Math.max(-1, Math.min(1, p.y / p.length()))); return 0.85 + 0.9 * sm(0.85, 0.2, el) * sm(0.45, 1.2, Math.abs(az)); };
+  const toneAt = (p) => { const az = Math.atan2(p.x, p.z), el = Math.asin(Math.max(-1, Math.min(1, p.y / p.length()))); return 0.8 + 0.95 * sm(0.85, 0.2, el) * sm(0.45, 1.2, Math.abs(az)); };
   // bulk under the clumps
   {
     const g = new THREE.SphereGeometry(1, 120, 80), p = g.attributes.position, uvA = g.attributes.uv, colA = [], keep = [];
@@ -202,18 +202,15 @@ export function buildHair(head, mergeGeometries) {
       locks.push(lockGeo(P, w * (subs > 1 ? 0.62 : 1), w * 0.2, { root: 0.3, tone: (u, c) => toneAt(c) * (0.7 + 0.6 * rnd(seed + s + 3)) }));
     }
   };
-  // front wave: roots along the hairline, rising and rolling back / to the character's right
-  for (let i = 0; i < 22; i++) { const t = (i + 0.5) / 22, az = -0.95 + 1.9 * t + (rnd(i + 1) - 0.5) * 0.05; add(az, hairline(az) - 0.02 + 0.03 * rnd(i + 2), 0.2 + 0.08 * rnd(i + 3), 0.045 + 0.02 * rnd(i + 4), i * 11 + 1, { sweep: -0.55 + 0.25 * t, lift: 0.08 + 0.05 * rnd(i + 5), rise: 1.3, flick: 0.04 + 0.08 * sm(0.6, 0, t) }); }
-  // second row a bit further back
-  for (let i = 0; i < 18; i++) { const t = (i + 0.5) / 18, az = -1.0 + 2.0 * t + (rnd(i + 21) - 0.5) * 0.06; add(az, hairline(az) + 0.15 + 0.05 * rnd(i + 22), 0.2 + 0.06 * rnd(i + 23), 0.05, i * 13 + 300, { sweep: -0.45, lift: 0.045, rise: 0.8 }); }
-  // sides: combed back over / above the ears, silver
-  for (const s of [-1, 1]) for (let i = 0; i < 14; i++) { const az = s * (0.95 + 0.5 * (i / 13)), el = hairline(az) + 0.04 + 0.5 * rnd(i + 40 + s); add(az, el, 0.13 + 0.07 * rnd(i + 41), 0.04, i * 17 + 500 + s * 50, { sweep: 0.15 * s, lift: 0.025, rise: 0.15, grav: 0.4, flick: 0.035 }); }
-  // crown / back: down toward the nape
-  for (let i = 0; i < 40; i++) { const az = Math.PI * (0.55 + 0.9 * rnd(i + 60)) * (rnd(i + 61) < 0.5 ? -1 : 1), el = 0.2 + 1.0 * rnd(i + 62); add(az, el, 0.12 + 0.06 * rnd(i + 63), 0.05, i * 19 + 800, { sweep: 0, lift: 0.03, rise: 0, grav: 0.9, flick: 0.03 }); }
-  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) add(sd * (1.05 + 0.15 * i), 0.55 + 0.08 * i, 0.15, 0.035, i * 5 + 990 + sd * 9, { sweep: 0.25 * sd, lift: 0.03, rise: 0.1, grav: 0.3, flick: 0.13, subs: 2 });
-  for (let i = 0; i < 5; i++) add(-0.35 - 0.1 * i + 0.05 * rnd(i + 970), 1.15 - 0.05 * i, 0.2, 0.03, i * 9 + 975, { sweep: -1.2, lift: 0.1, rise: 0.9, flick: 0.16, subs: 2 });
-  // flicked tips escaping at the back-right of the wave (reference: wispy points on the left of the picture)
-  for (let i = 0; i < 6; i++) add(-0.7 - 0.12 * i, 0.95 - 0.08 * i, 0.22, 0.035, i * 7 + 950, { sweep: -1.0, lift: 0.12, rise: 0.5, flick: 0.14, subs: 2 });
+  // neat executive side part (owner: different hair from the silver wave): parting on the character's left,
+  // the big side combed across the top toward the character's right and back, the small side combed down,
+  // short tidy sides and back, charcoal on top going salt-and-pepper at the temples
+  const PART = 0.42;
+  for (let i = 0; i < 44; i++) { const t = (i + 0.5) / 44, el = hairline(PART) + 0.02 + (1.45 - hairline(PART)) * t; add(PART - 0.02 - 0.07 * rnd(i + 1), el, 0.22 + 0.06 * rnd(i + 2), 0.036 + 0.01 * rnd(i + 3), i * 11 + 1, { sweep: -1.6 + 0.9 * t, lift: 0.035 * (1 - t) + 0.012, rise: 0.15, grav: 0.2, flick: 0.0, subs: 2 }); }
+  for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16, az = PART - 0.12 - (PART + 0.85) * t; add(az, hairline(az) - 0.01 + 0.02 * rnd(i + 30), 0.2 + 0.05 * rnd(i + 31), 0.045, i * 13 + 300, { sweep: -1.3, lift: 0.03, rise: 0.25, grav: 0.2, flick: 0.0, subs: 2 }); }
+  for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, el = hairline(PART) + 0.02 + 0.9 * t; add(PART + 0.05 + 0.03 * rnd(i + 50), el, 0.14 + 0.04 * rnd(i + 51), 0.04, i * 7 + 400, { sweep: 1.2, lift: 0.012, rise: 0.0, grav: 0.6, flick: 0.0, subs: 2 }); }
+  for (const s of [-1, 1]) for (let i = 0; i < 14; i++) { const az = s * (0.95 + 0.6 * (i / 13)), el = hairline(az) + 0.03 + 0.45 * rnd(i + 40 + s); add(az, el, 0.1 + 0.04 * rnd(i + 41), 0.04, i * 17 + 500 + s * 50, { sweep: 0.1 * s, lift: 0.008, rise: 0.0, grav: 0.5, flick: 0.0, subs: 1 }); }
+  for (let i = 0; i < 40; i++) { const az = Math.PI * (0.55 + 0.9 * rnd(i + 60)) * (rnd(i + 61) < 0.5 ? -1 : 1), el = 0.2 + 1.0 * rnd(i + 62); add(az, el, 0.1 + 0.04 * rnd(i + 63), 0.05, i * 19 + 800, { sweep: 0, lift: 0.01, rise: 0, grav: 0.9, flick: 0.0, subs: 1 }); }
   const hm = mesh(mergeGeometries(locks), lockM); hm.receiveShadow = false; head.add(hm);   // no self-shadowing (acne turns it black); AO is in the vertex colours
 }
 
