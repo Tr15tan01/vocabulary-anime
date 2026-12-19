@@ -190,7 +190,7 @@ function streetWorld(t, center, opt = {}) {
   const size = opt.shadow || 26;
   const sc = c.sun.shadow.camera; sc.left = -size; sc.right = size; sc.top = size; sc.bottom = -size; sc.updateProjectionMatrix();
   c.sun.target.position.copy(f); c.sun.position.copy(f).addScaledVector(c.SUN_DIR, 150);
-  c.sun.intensity = opt.sunI ?? 3.2; c.hemi.intensity = 0.3; c.inOffice = false;
+  c.sun.intensity = opt.sunI ?? 2.6; c.hemi.intensity = 0.32; c.inOffice = false;
 }
 function interiorWorld(t, where, opt = {}) {
   streetWorld(t, V(150, 0, -10), { ...opt, interiors: true, noPeds: where === 'office', shadow: opt.shadow || 14, focus: opt.focus });
@@ -200,15 +200,15 @@ function interiorWorld(t, where, opt = {}) {
 // ---------------- camera ----------------
 function camSet(pos, look, fov = 40, roll = 0) {
   // toy heads are ~1.7x bigger than the old realistic ones: widen tight close-ups by backing the camera off along its line
-  const d = pos.distanceTo(look), hv = 2 * d * Math.tan(fov * Math.PI / 360), k = 1 + 0.75 * clamp((1.3 - hv) / 1.0);
+  const d = pos.distanceTo(look), hv = 2 * d * Math.tan(fov * Math.PI / 360), k = Math.max(1 + 0.75 * clamp((1.3 - hv) / 1.0), 0.95 / Math.max(0.05, hv));
   if (k > 1.001) pos = look.clone().add(pos.clone().sub(look).multiplyScalar(k));
   const cam = C.camera; cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(look);
   if (roll) cam.rotateZ(roll);
   cam.fov = fov; cam.near = pos.y > 60 ? 0.5 : 0.05; cam.far = 3000; cam.updateProjectionMatrix();
 }
 function orbit(center, r, h, ang, lookH = 0) { return [V(center.x + Math.sin(ang) * r, center.y + h, center.z + Math.cos(ang) * r), V(center.x, center.y + lookH, center.z)]; }
-function postP(p) { postP0(p); if (C.inOffice) { const P = C.post.params; P.sat *= 0.9; P.warm *= 0.45; P.exposure *= 1.06; } }
-function postP0(p) { Object.assign(C.post.params, { focus: 10, aperture: 0, tilt: 0, tiltCenter: 0.5, mblur: 1, bloom: 0.55, exposure: 0.84, sat: 1.1, warm: 0.1, vignette: 0.32, fade: 0, flash: 0, mono: 0, contrast: 1.1, lift: 0 }, p); }
+function postP(p) { postP0(p); C.post.params.warm *= 0.4; if (!C.inOffice && !C.inLobby) C.post.params.exposure *= 0.74; if (C.inOffice) { const P = C.post.params; P.sat *= 0.9; P.warm *= 0.45; P.exposure *= 1.06; } }
+function postP0(p) { Object.assign(C.post.params, { focus: 10, aperture: 0, tilt: 0, tiltCenter: 0.5, mblur: 1, bloom: 0.5, exposure: 0.86, sat: 1.16, warm: 0.03, vignette: 0.26, fade: 0, flash: 0, mono: 0, contrast: 1.08, lift: 0 }, p); }
 function dofTo(target, ap = 0.8) { C.post.params.focus = C.camera.position.distanceTo(target); C.post.params.aperture = ap; }
 
 // =============================== STREET ACTION (scene 1-3) ===============================
@@ -693,7 +693,7 @@ shot(62.65, 64.55, 'S4l awkward', {
   act(t, lt, u) { officeBase(t); bossSeated(t, Math.PI * 0.12, { smile: 0.5 }); altoStand(t, -2.6, 1.6, Math.PI / 2 - 0.3, { smile: 0.3, brows: 0.6, squint: 0.4 }, idleLayers(C.alto, t, 'm_idle_breathe_01', 'm_idle_scratch_head_01', 0.9, 0.4 + lt)); postP({ warm: 0.08, exposure: 0.76, contrast: 1.12 }); dofTo(OP(-2.6, 1.6, 1.6), 1.0); },
 });
 shot(64.55, 65.4, 'S4m boss laughs', {
-  cam(lt, u) { camSet(vl(OP(-0.5, 4.8, 2.4), OP(0.0, 4.4, 2.3), u), OP(1.2, 1.0, 1.1), 40); },
+  cam(lt, u) { camSet(vl(OP(1.2, 3.4, 1.75), OP(1.6, 3.0, 1.7), u), OP(4.3, 0.6, 1.3), 34); },
   act(t, lt, u) { officeBase(t); bossSeated(t, Math.PI * 0.12, { smile: 0.95, squint: 0.4 }, [L1('m_sit_chair_breathe_01|L', t, 1), L1('m_sit_chair_breathe_01|U', t, 0.3), L1('m_gestic_laugh_low|U', 0.4 + lt, 0.7)]); altoStand(t, -2.6, 1.6, Math.PI / 2 - 0.3, { smile: 0.4 }); postP({ warm: 0.07 }); },
 });
 
@@ -781,7 +781,7 @@ shot(106.9, 109.0, 'S6a exit', {
   },
 });
 shot(109.0, 110.4, 'S6b headphones on', {
-  cam(lt, u) { const e = EXT(); const a = V(e.x + 1.65, SIDE, e.z - 0.8); const [p, l] = orbit(a, 1.5, 1.6, lerp(0.2, -0.5, ss(u)) + 0.65, 1.62); camSet(p, l, 30, -0.03); },
+  cam(lt, u) { const e = EXT(); const a = V(e.x + 1.65, SIDE, e.z - 0.8); const [p, l] = orbit(a, 1.7, 1.75, lerp(0.35, -0.35, ss(u)) + 0.65 + Math.PI, 1.72); camSet(p, l, 30, -0.03); },
   act(t, lt, u) {
     streetWorld(t, EXT(), { avoid: [[EXT().x + 1.6, EXT().z - 0.8, 2.5]], focus: EXT() });
     const a = C.alto; show(a); const e = EXT(); put(a, e.x + 1.65, SIDE, e.z - 0.8, 0.65 + Math.PI);

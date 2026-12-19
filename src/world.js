@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import * as T from './textures.js';
+import { buildTown, streetTrees, lampsAndHydrants, landscape } from './town.js';
 
-export const SUN_DIR = new THREE.Vector3(0.62, 0.21, -0.55).normalize(); // low golden sun, ahead-left down the avenue (+X)
+export const SUN_DIR = new THREE.Vector3(0.52, 0.66, -0.54).normalize(); // bright late-morning sun, ahead-left down the avenue (+X)
 export const CROSS_X = 59, CROSS_HALF = 7;   // cross street centre / half width
 export const PLAZA_X = 104;                   // modern building where the wallet is returned
 export const HQ = { x: 150, z: -40, w: 34, d: 30, h: 190 };
@@ -15,7 +16,7 @@ const R = T.rng(42);
 export function buildSky(scene) {
   const sky = new Sky(); sky.scale.setScalar(4000);
   const u = sky.material.uniforms;
-  u.turbidity.value = 5.5; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.006; u.mieDirectionalG.value = 0.86;
+  u.turbidity.value = 2.2; u.rayleigh.value = 1.25; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
   u.sunPosition.value.copy(SUN_DIR).multiplyScalar(1000);
   scene.add(sky); return sky;
 }
@@ -24,16 +25,15 @@ export function buildSky(scene) {
 export function buildEnv(renderer) {
   const es = new THREE.Scene();
   const sky = new Sky(); sky.scale.setScalar(900);
-  const u = sky.material.uniforms; u.turbidity.value = 5.5; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.006; u.mieDirectionalG.value = 0.86;
+  const u = sky.material.uniforms; u.turbidity.value = 2.2; u.rayleigh.value = 1.25; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
   u.sunPosition.value.copy(SUN_DIR).multiplyScalar(1000); es.add(sky);
   const r = T.rng(3);
-  const mats = [0x2a3544, 0x3a4656, 0x56606c, 0x1f2833].map(c => new THREE.MeshBasicMaterial({ color: c }));
+  const mats = [0x3f63a8, 0x2f7a4a, 0xe2c45c, 0xb8423a, 0x2f8f8f, 0xe9dcc0, 0x8a6ab8, 0xd8833c].map(c => new THREE.MeshBasicMaterial({ color: c }));
   for (let i = 0; i < 90; i++) {
-    const a = r() * Math.PI * 2, d = 160 + r() * 200, h = 30 + r() * 170, w = 20 + r() * 40;
+    const a = r() * Math.PI * 2, d = 60 + r() * 120, h = 8 + r() * 14, w = 10 + r() * 14;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mats[i % 4]); m.position.set(Math.cos(a) * d, h / 2 - 10, Math.sin(a) * d); es.add(m);
-    if (r() < 0.6) { const lit = new THREE.Mesh(new THREE.BoxGeometry(w * 1.01, h * 0.9, w * 1.01), new THREE.MeshBasicMaterial({ color: 0xffc58a, transparent: true, opacity: 0.08 })); lit.position.copy(m.position); es.add(lit); }
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshBasicMaterial({ color: 0x3b3a3c })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1; es.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshBasicMaterial({ color: 0x4a4b4f })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1; es.add(ground);
   const pm = new THREE.PMREMGenerator(renderer);
   const rt = pm.fromScene(es, 0.02, 0.5, 2000);
   return rt.texture;
@@ -49,13 +49,13 @@ export function buildStreet(scene) {
   const as = T.asphalt();
   const road = new THREE.MeshStandardMaterial({ map: as.map, roughnessMap: as.rough, roughness: 0.85, metalness: 0.0, color: 0xffffff });
   as.map.repeat.set(60, 3); as.rough.repeat.set(60, 3);
-  const pv = T.pavers(); pv.repeat.set(160, 4);
+  const pv = T.concrete(); pv.repeat.set(160, 4);
   const walk = new THREE.MeshStandardMaterial({ map: pv, roughness: 0.7 });
   const curb = new THREE.MeshStandardMaterial({ color: 0xb9b3aa, roughness: 0.6 });
   const white = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 });
   const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.5 });
   // city ground (between buildings / beyond sidewalks)
-  const cityG = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x77706a, roughness: 0.95 })); cityG.rotation.x = -Math.PI / 2; cityG.position.set(60, -0.03, 0); cityG.receiveShadow = true; W.add(cityG);
+  const cityG = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x8a8782, roughness: 0.95 })); cityG.rotation.x = -Math.PI / 2; cityG.position.set(60, -0.03, 0); cityG.receiveShadow = true; W.add(cityG);
   // main avenue (along X), z in [-8, 8]
   const g1 = new THREE.Mesh(new THREE.PlaneGeometry(600, 16), road); g1.rotation.x = -Math.PI / 2; g1.position.set(60, 0, 0); g1.receiveShadow = true; W.add(g1);
   // cross street (along Z)
@@ -80,6 +80,7 @@ export function buildStreet(scene) {
     if (Math.abs(x - CROSS_X) < CROSS_HALF + 4) continue;
     for (const z of [3.6, -3.6]) { const m = new THREE.Mesh(dash, white); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.01, z); W.add(m); }
   }
+  for (const [a, b] of segs) for (const z of [7.6, -7.6]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a - 4, 0.16), white); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.011, z); W.add(m); }
   for (const [a, b] of segs) for (const z of [0.12, -0.12]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a - 8, 0.1), yellow); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.011, z); W.add(m); }
   // crosswalks (zebra) across the cross street at the north & south sidewalks, and across the avenue
   const zebra = (cx, cz, alongX, len) => {
@@ -124,32 +125,7 @@ export function buildStreet(scene) {
     const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 3, d * 0.7), roofMat); cap.position.y = h + 1.5; g.add(cap);
     towers.push(g); return g;
   };
-  // north side (z>15), south side (z<-15)
-  let x = -230;
-  let i = 0;
-  while (x < 330) {
-    const w = 18 + R() * 16;
-    if (!(x + w > CROSS_X - CROSS_HALF - 6 && x < CROSS_X + CROSS_HALF + 6) && !(x + w > PLAZA_X - 18 && x < PLAZA_X + 18)) {
-      tower(x + w / 2, 15 + 2 + 10 + R() * 4, w, 20, 40 + R() * 110, i++);
-    }
-    x += w + 3 + R() * 4;
-  }
-  x = -230;
-  while (x < 330) {
-    const w = 18 + R() * 16;
-    if (!(x + w > CROSS_X - CROSS_HALF - 6 && x < CROSS_X + CROSS_HALF + 6) && !(x + w > HQ.x - HQ.w / 2 - 8 && x < HQ.x + HQ.w / 2 + 8)) {
-      tower(x + w / 2, -(15 + 2 + 10 + R() * 4), w, 20, 40 + R() * 120, i++);
-    }
-    x += w + 3 + R() * 4;
-  }
-  // far towers along the cross street & distance
-  for (let k = 0; k < 40; k++) {
-    const sx = R() < 0.5 ? -1 : 1;
-    const zz = sx * (60 + R() * 260), xx = -150 + R() * 500;
-    if (Math.abs(xx - CROSS_X) < 14) continue;
-    tower(xx, zz, 20 + R() * 20, 20 + R() * 20, 60 + R() * 160, i++);
-  }
-  for (let k = 0; k < 10; k++) { tower(CROSS_X + (R() < .5 ? -1 : 1) * (17 + R() * 6), (R() < .5 ? -1 : 1) * (40 + R() * 160), 18, 18, 50 + R() * 120, i++); }
+  buildTown(W, { CROSS_X, CROSS_HALF, PLAZA_X, HQ });
 
   // ---------- plaza building (modern, low, glass + white fins) ----------
   const plaza = new THREE.Group(); plaza.position.set(PLAZA_X, 0, 24); W.add(plaza);
@@ -213,11 +189,15 @@ export function buildStreet(scene) {
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.7), poleM); head.position.set(0, 6.85, -dir * 1.7); g.add(head);
     props.add(g);
   };
+  const spots = [], lampSpots = [], hyd = [];
   for (let x = -220; x < 340; x += 14) {
     if (Math.abs(x - CROSS_X) < CROSS_HALF + 3 || Math.abs(x - PLAZA_X) < 3) continue;
-    tree(x, 9.3); tree(x + 7, -9.3);
-    if ((x / 14 | 0) % 2 === 0) { lamp(x + 3.5, 8.6, 1); lamp(x + 10.5, -8.6, -1); }
+    spots.push([x, 9.3, (x + 300) * 7 + 1], [x + 7, -9.3, (x + 300) * 11 + 2]);
+    if ((x / 14 | 0) % 2 === 0) { lampSpots.push([x + 3.5, 8.6], [x + 10.5, -8.6]); }
+    if ((x / 14 | 0) % 5 === 1) hyd.push([x + 5.2, 8.75], [x + 12, -8.75]);
   }
+  for (const sx of [-1, 1]) for (let z = 20; z < 130; z += 15) { spots.push([CROSS_X + sx * 9.5, z * (sx > 0 ? 1 : -1), z * 13 + 5]); lampSpots.push([CROSS_X + sx * 8.6, (z + 7) * (sx > 0 ? -1 : 1)]); }
+  streetTrees(props, spots); lampsAndHydrants(props, lampSpots, hyd);
   // benches, bins, bollards near the walk path
   const benchM = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.7 });
   for (const bx of [14, 34, 82, 122]) { const b = new THREE.Group(); b.position.set(bx, 0.15, 14.2); box(2, 0.08, 0.5, benchM, 0, 0.45, 0, b); box(2, 0.5, 0.08, benchM, 0, 0.75, 0.25, b); box(0.06, 0.45, 0.45, poleM, -0.9, 0.22, 0, b); box(0.06, 0.45, 0.45, poleM, 0.9, 0.22, 0, b); props.add(b); }
@@ -242,10 +222,9 @@ export function buildStreet(scene) {
   puddle.rotation.x = -Math.PI / 2; puddle.scale.set(1.5, 0.9, 1); puddle.position.set(CROSS_X + CROSS_HALF + 9, 0.155, 11.2); puddle.receiveShadow = true; W.add(puddle);
 
   // distant hazy hills
-  const hillM = new THREE.MeshBasicMaterial({ color: 0xc9a58e, fog: true });
-  for (let k = 0; k < 12; k++) { const h = new THREE.Mesh(new THREE.ConeGeometry(160 + R() * 140, 70 + R() * 60, 6), hillM); h.position.set(700 + R() * 300, 0, -600 + k * 110); W.add(h); }
+  landscape(W);
 
-  return { group: W, trees, tlights: tl, puddle, plaza, hq, towers };
+  return { group: W, trees: [], tlights: tl, puddle, plaza, hq, towers };
 }
 
 function fixUV(geo, HQ, floorH) {

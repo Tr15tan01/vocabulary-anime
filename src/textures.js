@@ -97,3 +97,17 @@ export function carpetTex() {
   for (let i = 0; i < 40000; i++) { const v = 45 + r() * 30 | 0; g.fillStyle = `rgba(${v},${v},${v + 6},.5)`; g.fillRect(r() * 512, r() * 512, 1, 1); }
   return mk(c);
 }
+
+// light-grey concrete sidewalk slabs (main-street look)
+export function concrete() {
+  const [c, g] = canvas(1024, 1024); const r = rng(23);
+  g.fillStyle = '#a9a7a2'; g.fillRect(0, 0, 1024, 1024);
+  const s = 256;
+  for (let y = 0; y < 1024; y += s) for (let x = 0; x < 1024; x += s) {
+    const v = 162 + r() * 14 | 0; g.fillStyle = `rgb(${v},${v - 1},${v - 5})`; g.fillRect(x + 2, y + 2, s - 4, s - 4);
+    for (let i = 0; i < 1400; i++) { const w = v - 25 + r() * 50 | 0; g.fillStyle = `rgba(${w},${w},${w - 4},.25)`; g.fillRect(x + r() * s, y + r() * s, 2, 2); }
+  }
+  g.strokeStyle = 'rgba(110,106,100,.75)'; g.lineWidth = 3;
+  for (let i = 0; i <= 1024; i += s) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(1024, i); g.stroke(); }
+  return mk(c);
+}

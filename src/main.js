@@ -22,14 +22,14 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 3000);
 const sky = buildSky(scene);
 scene.environment = buildEnv(renderer);
-scene.fog = new THREE.Fog(0xe9b98e, 160, 1300);
+scene.fog = new THREE.Fog(0xb9cfe6, 400, 2600);
 
 // lights: golden sun + sky fill
-const sun = new THREE.DirectionalLight(0xffb878, 3.2);
+const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
-const hemi = new THREE.HemisphereLight(0x9fb8dc, 0x5a4a3c, 0.3); scene.add(hemi);
-scene.environmentIntensity = 0.55;
+const hemi = new THREE.HemisphereLight(0xb8d4f4, 0x6a6258, 0.3); scene.add(hemi);
+scene.environmentIntensity = 0.42;
 
 const street = buildStreet(scene);
 const inter = buildInteriors(scene);
