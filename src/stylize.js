@@ -29,7 +29,7 @@ const HO = new THREE.Vector3(0, -Math.sin(0.12), Math.cos(0.12));               
 const HE1 = new THREE.Vector3(1, 0, 0), HE2 = new THREE.Vector3().crossVectors(HO, HE1).negate().normalize();
 const HOODCFG = { side: 1.04, top: 0.56, r: 1.12, bot: 0.75, c: [0, 0, 0], s: [1, 1, 1], hem: 0.0105 };
 // Alto's roomy hood around the big mop of hair (owner reference): rim above the hair, loose at the face sides, tucked into the collar
-export const PIX_HOOD = { side: 1.18, top: -0.02, r: 1.4, bot: 0.25, c: [0, 0.045, -0.02], s: [1, 1, 0.9], hem: 0.016, ds: Math.PI / 2 };
+export const PIX_HOOD = { side: 1.18, top: -0.02, r: 1.36, bot: 0.25, c: [0, 0.035, -0.03], s: [0.96, 1.06, 0.95], hem: 0.016, ds: Math.PI / 2 };
 function hoodAlpha(phi) { const s = Math.sin(phi); return HOODCFG.side - HOODCFG.top * Math.pow(Math.max(0, s), 1.2) + HOODCFG.bot * Math.pow(Math.max(0, -s), 1.6); }   // top of the rim low on the forehead
 function hoodPoint(phi, j, r, out = new THREE.Vector3()) {
   const a = hoodAlpha(phi), th = a + j * (Math.PI - a) * 0.985;
@@ -239,7 +239,7 @@ export function stylize(ch, cfg = {}) {
   ch.root.scale.setScalar(cfg.bodyScale ?? 0.95);   // shorter body under a bigger head
   // hide realistic head + hair
   ch.mats.skin.visible = false; ch.mats.hair.visible = false;
-  const head = new THREE.Group(); attach(ch, 'Bip01_Head', head, cfg.up ?? 0.14, cfg.fwd ?? 0.015);
+  const head = new THREE.Group(); attach(ch, 'Bip01_Head', head, cfg.up ?? (cfg.pixar ? 0.12 : 0.14), cfg.fwd ?? 0.015);
   const pix = !!cfg.pixar;   // Alto: animated-feature face (skin, 3D eyes, nose, brows, layered hair)
   const bh = !!cfg.bossHead, mod = pix ? ALTO : bh ? BOSS : null;   // businessman: sculpted vinyl head from the owner's reference
   const skull = pix ? mesh(skullGeo(), skinMat) : bh ? mesh(BOSS.skullGeo(), BOSS.headMat) : mesh(new THREE.SphereGeometry(R, 48, 32), headMat); if (!mod) skull.scale.set(1, 1.07, 0.96); head.add(skull);

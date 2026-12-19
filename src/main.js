@@ -106,7 +106,7 @@ const [alto, boss, recep] = await Promise.all([
   Character.create('Business_Male_03', { facial: true, sty: true }),
   Character.create('Business_Female_01', { facial: true, sty: true }),
 ]);
-stylize(alto, { hair: 'alto', lid: 0.42, smirk: 0.5, browW: 11 });
+stylize(alto, { hair: 'alto', pixar: true, lid: 0.42, smirk: 0.5, smile: 0.25 });   // animated-feature Alto from the owner's reference portrait (messy hair, earbuds)
 stylize(boss, { hair: 'boss', bossHead: true, lid: 0.45, smile: 0.2 });   // sculpted head from the owner's reference portrait
 stylize(recep, { hair: 'bob', hairColor: 0x3a2418, lid: 0.12, smile: 0.35 });
 alto.seed = 0.4; boss.seed = 1.9; recep.seed = 2.7;
@@ -118,7 +118,7 @@ const phones = new THREE.Group();
   const am = new THREE.MeshStandardMaterial({ color: 0xd9d9d9, roughness: 0.3, metalness: 0.8 });
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 8, 32, Math.PI * 1.15), hm); band.rotation.z = -Math.PI * 0.075; phones.add(band);
   for (const s of [-1, 1]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.035, 24), hm); cup.rotation.z = Math.PI / 2; cup.position.set(s * 0.105, -0.01, 0); phones.add(cup); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 6, 24), am); ring.rotation.y = Math.PI / 2; ring.position.set(s * 0.123, -0.01, 0); phones.add(ring); }
-  phones.traverse(n => { if (n.isMesh) n.castShadow = true; });
+  phones.traverse(n => { if (n.isMesh) { n.castShadow = true; n.visible = false; } });   // Alto now wears white wired earbuds (built with his head)
 }
 scene.add(phones);
 // wallet + phone props

@@ -1,5 +1,6 @@
 # Stylised "toy stickman" body textures: skin -> white vinyl, plus per-character recolours (Alto green hoodie, boss navy suit + burgundy tie)
 import numpy as np, glob, os, sys
+from scipy import ndimage
 from PIL import Image
 def hsv(a):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; mx = a.max(-1); mn = a.min(-1); d = mx - mn + 1e-6
@@ -29,6 +30,15 @@ for f in sorted(glob.glob('assets/rb/*/*_body_color.jpg')):
     if av == 'Male_Adult_10':     # red hoodie -> green hoodie
         red = ((h < 15) | (h > 340)) * ss(0.35, 0.5, s) * ss(0.15, 0.25, v)
         a = recolor(a, red, (0.25, 0.43, 0.24), 0.85)
+        # tracksuit -> plain pullover hoodie (owner reference): paint out the sleeve / shoulder stripes, zip and pocket zips
+        H = a.shape[0]; yy, xx = np.mgrid[0:H, 0:H] / H; h, s_, v = hsv(a)
+        green = (h > 80) & (h < 170) & (s_ > 0.25)
+        region = ((xx > 0.31) & (xx < 0.67) & (yy > 0.42) & (yy < 0.87)) | (((xx < 0.31) | (xx > 0.69)) & (yy > 0.42) & (yy < 0.84))
+        bad = ndimage.binary_dilation(region & ~green, iterations=7) & region
+        good = (~bad) & green; w = good.astype(np.float32)
+        fill = ndimage.gaussian_filter(a * w[..., None], (22, 22, 0)) / np.maximum(ndimage.gaussian_filter(w, 22), 1e-4)[..., None]
+        grain = ndimage.gaussian_filter(np.random.RandomState(4).rand(H, H).astype(np.float32), 1.2)[..., None]
+        a = np.where(bad[..., None], np.clip(fill * (0.94 + 0.12 * grain), 0, 1), a)
     if av == 'Business_Male_03':  # black suit -> dark navy, teal tie -> burgundy
         teal = (h > 140) * (h < 215) * ss(0.12, 0.25, s) * (v > 0.1)
         a = recolor(a, teal, (0.42, 0.06, 0.11), 0.9); h, s, v = hsv(a)
